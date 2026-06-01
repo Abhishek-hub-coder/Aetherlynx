@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <title>AetherLynx — SAAS and Payments Solutions</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="AetherLynx helps financial institutions, fintechs, and enterprises scale their payments and financial services business through SaaS infrastructure, client onboarding, and strategic support.">
+  <meta name="theme-color" content="#fbfafc">
+  
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  
+  <!-- Main Stylesheets -->
+  <link rel="stylesheet" href="landing.css">
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="https://framerusercontent.com/images/aDzYgxvfDbMjmdOWxSzYrtQIg.png">
+</head>
+<body>
+
+  <!-- Sticky Premium Navigation Bar -->
+  <header class="header">
+    <div class="container nav-container">
+      <a href="#" class="logo-link" id="logo-branding">
+        <svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22 55 C22 30, 78 30, 78 45" stroke="#d4af37" stroke-width="2" stroke-linecap="round" fill="none" />
+          <path d="M12 57 C15 57, 25 62, 35 64 C31 66, 26 68, 20 70 C26 68, 34 66, 40 64 C36 68, 30 72, 24 76 C31 72, 39 68, 44 64 C40 70, 34 76, 27 82 C34 76, 43 70, 48 64 C45 71, 38 78, 30 86 C38 78, 47 70, 52 62 C55 58, 58 50, 61 42 C62 38, 64 35, 66 27 C67 24, 69 21, 71 23 C73 25, 74 29, 74 34 C73 41, 69 49, 64 57 C59 64, 52 71, 44 78 C52 72, 60 65, 66 56 C70 47, 73 37, 72 27 C71 23, 69 20, 66 17 C61 14, 55 17, 50 22 C40 31, 28 38, 12 43 Z" fill="#0A0D14" />
+          <path d="M32 66 C38 65, 44 62, 48 58" stroke="#d4af37" stroke-width="1.5" stroke-linecap="round" fill="none" />
+        </svg>
+        <span>AetherLynx</span>
+      </a>
+      
+      <nav>
+        <ul class="nav-menu">
+          <li><a href="#features" class="nav-link">Features</a></li>
+          <li><a href="#services" class="nav-link">Services</a></li>
+          <li><a href="#pricing" class="nav-link">Pricing</a></li>
+          <li><a href="#faq" class="nav-link">F.A.Q</a></li>
+          <li><a href="./dashboard.html" class="nav-link" style="color: var(--accent-secondary); font-weight: 600;" id="nav-app-link">Launch App</a></li>
+          <li><a href="#pricing" class="nav-cta" id="nav-get-started">Get started <span style="font-family: monospace;">&rarr;</span></a></li>
+          <li class="theme-toggle-li">
+            <button id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle dark mode" style="background: none; border: none; cursor: pointer; color: var(--text-primary); display: flex; align-items: center; justify-content: center; padding: 8px; outline: none;">
+              <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+              <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
+          </li>
+        </ul>
+      </nav>
+      
+      <button class="mobile-nav-toggle" aria-label="Toggle navigation menu" id="menu-toggle">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero Section with Canvas Particle Wave -->
+  <section class="hero">
+    <div class="container hero-content scroll-reveal">
+      <span class="section-label">Limitless Possibilities</span>
+      <h1 class="hero-title">The truly <span class="serif-italic">Limitless.</span></h1>
+      <p class="hero-desc">
+        AetherLynx helps financial institutions, fintechs, and enterprises scale their payments and financial services business.
+      </p>
+      <div class="hero-ctas">
+        <a href="./dashboard.html" class="btn btn-primary" id="hero-btn-start">Launch App &nbsp;&rarr;</a>
+        <a href="#pricing" class="btn btn-secondary" id="hero-btn-pricing">Pricing Plans &nbsp;&rarr;</a>
+      </div>
+    </div>
+    
+    <!-- Interactive Dot Grid Wave -->
+    <div class="hero-canvas-container">
+      <canvas id="particle-canvas"></canvas>
+    </div>
+  </section>
+
+  <!-- Partners Logo Infinite Scrolling Marquee -->
+  <section class="partners-section">
+    <div class="container">
+      <h2 class="partners-title">Trusted by top companies</h2>
+    </div>
+    <div class="marquee-container">
+      <div class="marquee-content">
+        <!-- Stripe Logo -->
+        <svg viewBox="0 0 60 25" width="60" height="25" xmlns="http://www.w3.org/2000/svg"><path d="M51.01 10.98c0-4.04-2.1-6.93-5.9-6.93-3.75 0-6.19 2.89-6.19 6.93 0 4.67 2.7 6.84 6.34 6.84 1.76 0 3.32-.4 4.54-1.12v-2.76c-1.18.6-2.58.91-3.9.91-2 0-3.35-1.02-3.48-2.82h11.23c.06-.85.06-1.57.06-2.07zm-8.54-1.92c0-1.53.95-2.56 2.58-2.56 1.48 0 2.44 1.03 2.44 2.56H42.47zm-11.45 6.91c.78.43 1.94.7 2.87.7 1.63 0 2.47-.7 2.47-1.74 0-2.6-6.84-1.14-6.84-5.83 0-2.4 1.99-4.32 5.56-4.32 1.48 0 2.85.3 3.7.8v2.79c-.83-.45-1.91-.71-2.9-.71-1.53 0-2.3.71-2.3 1.58 0 2.43 6.87 1.05 6.87 5.76 0 2.62-2.1 4.45-5.73 4.45-1.72 0-3.32-.41-4.22-.96v-2.99l.52-.28zm-4.71-15.02c-1.15.22-2.32 1.15-2.76 1.76V4.38h-3.48v16.14c0 2.21.6 3.65 1.73 4.48 1.16.85 3 .85 3.93.6v-2.81c-.5.17-1.28.17-1.7.03-.51-.17-.6-.53-.6-1.42V8.45h3.37V4.93H30.5V.95l-4.18.96zm-9.35 15.03c.53.32 1.29.5 1.93.5 1.25 0 1.89-.54 1.89-2.02V8.52h-3.82V4.93h3.82V1.59l3.52-1.04v4.38h2.36V8.5h-2.36v7.35c0 3.2-1.63 4.54-4.8 4.54-1.08 0-2.13-.24-2.87-.66v-2.98l.33-.22zM3.48 10.82c0-2.79 1.48-3.78 3.55-3.78.93 0 1.63.14 2.16.36v7.1c-.55.27-1.32.41-2.22.41-2 0-3.49-1.27-3.49-4.09zm10.7-6.44c-.78-.45-1.92-.71-3.23-.71-3.26 0-5.83 1.63-6.84 3.73V4.38H.63v16.14h3.52v-6.73c1.07 1.91 3.23 2.99 6.22 2.99 3.93 0 6.66-2.5 6.66-6.76V10c0-2.49-.93-4.32-2.85-5.62z"/></svg>
+        <!-- Coinbase Logo -->
+        <svg viewBox="0 0 80 20" width="80" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M9.8 19.5c-5.4 0-9.8-4.4-9.8-9.8S4.4 0 9.8 0s9.8 4.4 9.8 9.8-4.4 9.8-9.8 9.8zm0-16.1c-3.5 0-6.3 2.8-6.3 6.3s2.8 6.3 6.3 6.3 6.3-2.8 6.3-6.3-2.8-6.3-6.3-6.3zm19.6 15.9V3.7h3.2v2.2c1-1.6 2.8-2.6 4.9-2.6 3.6 0 5.9 2.2 5.9 5.8v10.1h-3.2V9.3c0-2.2-1.2-3.4-3.1-3.4-1.8 0-3.1 1.2-3.1 3.2v10.1h-4.6zm23.8 0V3.7h3.2V15c.9.8 2.1 1.2 3.3 1.2 2 0 3.2-1.2 3.2-3.2V3.7h3.2V13c0 3.6-2.3 5.8-5.9 5.8-2.1 0-3.9-1-4.9-2.6v2.3h-2.9zm17 0V3.7h3.2v2.2c1-1.6 2.8-2.6 4.9-2.6 3.6 0 5.9 2.2 5.9 5.8v10.1h-3.2V9.3c0-2.2-1.2-3.4-3.1-3.4-1.8 0-3.1 1.2-3.1 3.2v10.1h-4.6z"/></svg>
+        <!-- Wise Logo -->
+        <svg viewBox="0 0 65 20" width="65" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M5.56 16.59L0 1.54h3.76l3.58 10.74L10.83 1.54h3.76l-5.47 15.05H5.56zm12.35 0V1.54h3.42v15.05h-3.42zm11.96-5.83c0-2.96 2.1-4.68 4.79-4.68 2.69 0 4.79 1.72 4.79 4.68s-2.1 4.68-4.79 4.68c-2.69 0-4.79-1.72-4.79-4.68zm-3.42 0c0 4.8 3.52 7.74 8.21 7.74s8.21-2.94 8.21-7.74-3.52-7.74-8.21-7.74-8.21 2.94-8.21 7.74zm24.78 2.88c.8 1.06 2.15 1.8 3.76 1.8 1.88 0 3.08-1 3.08-2.42 0-3.24-9.06-1.58-9.06-7.36 0-3.12 2.6-5.66 6.33-5.66 2.39 0 4.41.92 5.56 2.54l-1.92 1.94c-.68-1.02-1.96-1.52-3.44-1.52-1.71 0-2.9 1.04-2.9 2.2 0 3.22 9.06 1.64 9.06 7.36 0 3.26-2.5 5.88-6.53 5.88-2.73 0-5.02-1.06-6.19-2.98l2.25-1.78z"/></svg>
+        <!-- Adyen Logo -->
+        <svg viewBox="0 0 70 20" width="70" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M4.62 17.58l3.14-5.32c.5.58 1.25.96 2.29.96 2 0 3.25-1.54 3.25-3.85V3.71h2.94v5.67c0 3.96-2.46 6.5-6.09 6.5-1.87 0-3.37-.73-4.22-2.02l-1.31 2.22H4.62zm17.65-8.23V3.71h2.94v5.67c0 2.29 1.25 3.85 3.25 3.85 1.04 0 1.79-.38 2.29-.96l3.14 5.32H31.1l-1.31-2.22c-.85 1.29-2.35 2.02-4.22 2.02-3.63 0-6.09-2.54-6.09-6.5zm20.8 8.23V3.71H46v5.67c0 2.29 1.25 3.85 3.25 3.85 1.04 0 1.79-.38 2.29-.96l3.14 5.32H51.9l-1.31-2.22c-.85 1.29-2.35 2.02-4.22 2.02-3.63 0-6.09-2.54-6.09-6.5zM63.78 3.71l-5.38 9.1-1.31-2.22 3.88-6.57-4.14-7h3.42l2.15 3.63L64.55.05h3.42l-4.19 7 3.88 6.57-1.31 2.22-2.57-4.35z"/></svg>
+        <!-- Revolut Logo -->
+        <svg viewBox="0 0 85 20" width="85" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M9.8 16.3c1.7 0 3-.6 3.8-1.7V8.9c-.8-1.1-2.1-1.7-3.8-1.7-3.2 0-5.8 2.6-5.8 5.8v.1c0 3.2 2.6 5.8 5.8 5.8v.1c0 0-.1 0 0 0zm0-12.6c3.2 0 5.8.9 7.7 2.6V3.7h3.2v12.6c0 4.1-3.3 7.4-7.4 7.4-4.1 0-7.4-3.3-7.4-7.4V10c-.1-3.5 2.8-6.3 6.3-6.3zm19.6 12.6v-8.9h2.3V4.3h-2.3V1.5h-3.2v2.8h-1.6v3.1h1.6v8.9h3.2zm13.3 0c1.7 0 3-.6 3.8-1.7V8.9c-.8-1.1-2.1-1.7-3.8-1.7-3.2 0-5.8 2.6-5.8 5.8v.1c0 3.2 2.6 5.8 5.8 5.8v.1c0 0-.1 0 0 0zm0-12.6c3.2 0 5.8.9 7.7 2.6V3.7h3.2v12.6c0 4.1-3.3 7.4-7.4 7.4-4.1 0-7.4-3.3-7.4-7.4V10c-.1-3.5 2.8-6.3 6.3-6.3zm15.9 12.6V3.7h3.2v12.6h-3.2zm11.9 0c1.7 0 3-.6 3.8-1.7V8.9c-.8-1.1-2.1-1.7-3.8-1.7-3.2 0-5.8 2.6-5.8 5.8v.1c0 3.2 2.6 5.8 5.8 5.8v.1c0 0-.1 0 0 0zm0-12.6c3.2 0 5.8.9 7.7 2.6V3.7h3.2v12.6c0 4.1-3.3 7.4-7.4 7.4-4.1 0-7.4-3.3-7.4-7.4V10c-.1-3.5 2.8-6.3 6.3-6.3z"/></svg>
+      </div>
+      <div class="marquee-content">
+        <!-- Stripe Logo -->
+        <svg viewBox="0 0 60 25" width="60" height="25" xmlns="http://www.w3.org/2000/svg"><path d="M51.01 10.98c0-4.04-2.1-6.93-5.9-6.93-3.75 0-6.19 2.89-6.19 6.93 0 4.67 2.7 6.84 6.34 6.84 1.76 0 3.32-.4 4.54-1.12v-2.76c-1.18.6-2.58.91-3.9.91-2 0-3.35-1.02-3.48-2.82h11.23c.06-.85.06-1.57.06-2.07zm-8.54-1.92c0-1.53.95-2.56 2.58-2.56 1.48 0 2.44 1.03 2.44 2.56H42.47zm-11.45 6.91c.78.43 1.94.7 2.87.7 1.63 0 2.47-.7 2.47-1.74 0-2.6-6.84-1.14-6.84-5.83 0-2.4 1.99-4.32 5.56-4.32 1.48 0 2.85.3 3.7.8v2.79c-.83-.45-1.91-.71-2.9-.71-1.53 0-2.3.71-2.3 1.58 0 2.43 6.87 1.05 6.87 5.76 0 2.62-2.1 4.45-5.73 4.45-1.72 0-3.32-.41-4.22-.96v-2.99l.52-.28zm-4.71-15.02c-1.15.22-2.32 1.15-2.76 1.76V4.38h-3.48v16.14c0 2.21.6 3.65 1.73 4.48 1.16.85 3 .85 3.93.6v-2.81c-.5.17-1.28.17-1.7.03-.51-.17-.6-.53-.6-1.42V8.45h3.37V4.93H30.5V.95l-4.18.96zm-9.35 15.03c.53.32 1.29.5 1.93.5 1.25 0 1.89-.54 1.89-2.02V8.52h-3.82V4.93h3.82V1.59l3.52-1.04v4.38h2.36V8.5h-2.36v7.35c0 3.2-1.63 4.54-4.8 4.54-1.08 0-2.13-.24-2.87-.66v-2.98l.33-.22zM3.48 10.82c0-2.79 1.48-3.78 3.55-3.78.93 0 1.63.14 2.16.36v7.1c-.55.27-1.32.41-2.22.41-2 0-3.49-1.27-3.49-4.09zm10.7-6.44c-.78-.45-1.92-.71-3.23-.71-3.26 0-5.83 1.63-6.84 3.73V4.38H.63v16.14h3.52v-6.73c1.07 1.91 3.23 2.99 6.22 2.99 3.93 0 6.66-2.5 6.66-6.76V10c0-2.49-.93-4.32-2.85-5.62z"/></svg>
+        <!-- Coinbase Logo -->
+        <svg viewBox="0 0 80 20" width="80" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M9.8 19.5c-5.4 0-9.8-4.4-9.8-9.8S4.4 0 9.8 0s9.8 4.4 9.8 9.8-4.4 9.8-9.8 9.8zm0-16.1c-3.5 0-6.3 2.8-6.3 6.3s2.8 6.3 6.3 6.3 6.3-2.8 6.3-6.3-2.8-6.3-6.3-6.3zm19.6 15.9V3.7h3.2v2.2c1-1.6 2.8-2.6 4.9-2.6 3.6 0 5.9 2.2 5.9 5.8v10.1h-3.2V9.3c0-2.2-1.2-3.4-3.1-3.4-1.8 0-3.1 1.2-3.1 3.2v10.1h-4.6zm23.8 0V3.7h3.2V15c.9.8 2.1 1.2 3.3 1.2 2 0 3.2-1.2 3.2-3.2V3.7h3.2V13c0 3.6-2.3 5.8-5.9 5.8-2.1 0-3.9-1-4.9-2.6v2.3h-2.9zm17 0V3.7h3.2v2.2c1-1.6 2.8-2.6 4.9-2.6 3.6 0 5.9 2.2 5.9 5.8v10.1h-3.2V9.3c0-2.2-1.2-3.4-3.1-3.4-1.8 0-3.1 1.2-3.1 3.2v10.1h-4.6z"/></svg>
+        <!-- Wise Logo -->
+        <svg viewBox="0 0 65 20" width="65" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M5.56 16.59L0 1.54h3.76l3.58 10.74L10.83 1.54h3.76l-5.47 15.05H5.56zm12.35 0V1.54h3.42v15.05h-3.42zm11.96-5.83c0-2.96 2.1-4.68 4.79-4.68 2.69 0 4.79 1.72 4.79 4.68s-2.1 4.68-4.79 4.68c-2.69 0-4.79-1.72-4.79-4.68zm-3.42 0c0 4.8 3.52 7.74 8.21 7.74s8.21-2.94 8.21-7.74-3.52-7.74-8.21-7.74-8.21 2.94-8.21 7.74zm24.78 2.88c.8 1.06 2.15 1.8 3.76 1.8 1.88 0 3.08-1 3.08-2.42 0-3.24-9.06-1.58-9.06-7.36 0-3.12 2.6-5.66 6.33-5.66 2.39 0 4.41.92 5.56 2.54l-1.92 1.94c-.68-1.02-1.96-1.52-3.44-1.52-1.71 0-2.9 1.04-2.9 2.2 0 3.22 9.06 1.64 9.06 7.36 0 3.26-2.5 5.88-6.53 5.88-2.73 0-5.02-1.06-6.19-2.98l2.25-1.78z"/></svg>
+        <!-- Adyen Logo -->
+        <svg viewBox="0 0 70 20" width="70" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M4.62 17.58l3.14-5.32c.5.58 1.25.96 2.29.96 2 0 3.25-1.54 3.25-3.85V3.71h2.94v5.67c0 3.96-2.46 6.5-6.09 6.5-1.87 0-3.37-.73-4.22-2.02l-1.31 2.22H4.62zm17.65-8.23V3.71h2.94v5.67c0 2.29 1.25 3.85 3.25 3.85 1.04 0 1.79-.38 2.29-.96l3.14 5.32H31.1l-1.31-2.22c-.85 1.29-2.35 2.02-4.22 2.02-3.63 0-6.09-2.54-6.09-6.5zm20.8 8.23V3.71H46v5.67c0 2.29 1.25 3.85 3.25 3.85 1.04 0 1.79-.38 2.29-.96l3.14 5.32H51.9l-1.31-2.22c-.85 1.29-2.35 2.02-4.22 2.02-3.63 0-6.09-2.54-6.09-6.5zM63.78 3.71l-5.38 9.1-1.31-2.22 3.88-6.57-4.14-7h3.42l2.15 3.63L64.55.05h3.42l-4.19 7 3.88 6.57-1.31 2.22-2.57-4.35z"/></svg>
+        <!-- Revolut Logo -->
+        <svg viewBox="0 0 85 20" width="85" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M9.8 16.3c1.7 0 3-.6 3.8-1.7V8.9c-.8-1.1-2.1-1.7-3.8-1.7-3.2 0-5.8 2.6-5.8 5.8v.1c0 3.2 2.6 5.8 5.8 5.8v.1c0 0-.1 0 0 0zm0-12.6c3.2 0 5.8.9 7.7 2.6V3.7h3.2v12.6c0 4.1-3.3 7.4-7.4 7.4-4.1 0-7.4-3.3-7.4-7.4V10c-.1-3.5 2.8-6.3 6.3-6.3zm19.6 12.6v-8.9h2.3V4.3h-2.3V1.5h-3.2v2.8h-1.6v3.1h1.6v8.9h3.2zm13.3 0c1.7 0 3-.6 3.8-1.7V8.9c-.8-1.1-2.1-1.7-3.8-1.7-3.2 0-5.8 2.6-5.8 5.8v.1c0 3.2 2.6 5.8 5.8 5.8v.1c0 0-.1 0 0 0zm0-12.6c3.2 0 5.8.9 7.7 2.6V3.7h3.2v12.6c0 4.1-3.3 7.4-7.4 7.4-4.1 0-7.4-3.3-7.4-7.4V10c-.1-3.5 2.8-6.3 6.3-6.3zm15.9 12.6V3.7h3.2v12.6h-3.2zm11.9 0c1.7 0 3-.6 3.8-1.7V8.9c-.8-1.1-2.1-1.7-3.8-1.7-3.2 0-5.8 2.6-5.8 5.8v.1c0 3.2 2.6 5.8 5.8 5.8v.1c0 0-.1 0 0 0zm0-12.6c3.2 0 5.8.9 7.7 2.6V3.7h3.2v12.6c0 4.1-3.3 7.4-7.4 7.4-4.1 0-7.4-3.3-7.4-7.4V10c-.1-3.5 2.8-6.3 6.3-6.3z"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Grid Section -->
+  <section class="section-padding" id="features">
+    <div class="container">
+      <div class="features-header scroll-reveal">
+        <span class="section-label">A structured system teams love</span>
+        <h2 class="section-title">Designed to turn complexity into clarity.</h2>
+        <p class="section-desc">
+          We strip away operational friction so you can focus on building products, launching services, and acquiring clients.
+        </p>
+      </div>
+      
+      <div class="features-grid">
+        <!-- Feature 1 -->
+        <div class="feature-card scroll-reveal" style="transition-delay: 0.1s;">
+          <div class="feature-num">.01</div>
+          <h3 class="feature-title">Built to scale</h3>
+          <p class="feature-text">
+            Growth shouldn’t mean complexity. AetherLynx evolves with your workflow, adapting seamlessly as your priorities shift and your impact grows.
+          </p>
+        </div>
+        
+        <!-- Feature 2 -->
+        <div class="feature-card scroll-reveal" style="transition-delay: 0.2s;">
+          <div class="feature-num">.02</div>
+          <h3 class="feature-title">Seamless access</h3>
+          <p class="feature-text">
+            No more hunting for what matters. AetherLynx connects the dots, turning scattered information into a single, frictionless experience for your team and your clients.
+          </p>
+        </div>
+        
+        <!-- Feature 3 -->
+        <div class="feature-card scroll-reveal" style="transition-delay: 0.3s;">
+          <div class="feature-num">.03</div>
+          <h3 class="feature-title">Effortless flow</h3>
+          <p class="feature-text">
+            Behind every interaction lies intention. Smooth transitions, precise rhythm, and a system designed to feel invisible, so your team can focus on moving forward.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Services / Why Choose Us Split Panel -->
+  <section class="section-padding why-us" id="services">
+    <div class="container why-us-split">
+      <!-- Left side text & features -->
+      <div class="why-us-content scroll-reveal">
+        <span class="section-label">Enterprise grade</span>
+        <h2 class="section-title">Why choose AetherLynx?</h2>
+        <p class="section-desc">
+          We are built around the fundamentals that make products and services reliable in real-world use. Clear structure and thoughtful decisions across every layer ensure teams can work with confidence and scale over time.
+        </p>
+        
+        <ul class="why-us-list">
+          <!-- Item 1 -->
+          <li class="why-us-item">
+            <svg class="why-us-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+              <h3 class="why-us-item-title">Join effortlessly</h3>
+              <p class="why-us-item-desc">Set things in motion with just a few steps. No endless forms, no clutter, just a clean start that gets you moving fast.</p>
+            </div>
+          </li>
+          
+          <!-- Item 2 -->
+          <li class="why-us-item">
+            <svg class="why-us-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <div>
+              <h3 class="why-us-item-title">Get aligned</h3>
+              <p class="why-us-item-desc">Bring everyone on the same page, instantly. Our system makes sure everything fits your flow, not the other way around.</p>
+            </div>
+          </li>
+          
+          <!-- Item 3 -->
+          <li class="why-us-item">
+            <svg class="why-us-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+            <div>
+              <h3 class="why-us-item-title">Grow without friction</h3>
+              <p class="why-us-item-desc">Once you’re in, everything expands seamlessly. One place. One system. No resistance.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+      
+      <!-- Right side floating mockup visuals -->
+      <div class="why-us-visual scroll-reveal" style="transition-delay: 0.2s;">
+        <!-- Visual metric 1 -->
+        <div class="visual-metric-box">
+          <div style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">COMPLIANCE SCORE</div>
+          <div style="font-size: 1.8rem; font-weight: 700; color: var(--accent-green); margin-bottom: 4px;">98.2%</div>
+          <div style="font-size: 0.8rem; color: var(--text-secondary);">ESI/PF/TDS Filings Synced</div>
+        </div>
+        
+        <!-- Visual metric 2 -->
+        <div class="visual-metric-box">
+          <div style="font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">PAYROLL DISBURSEMENT</div>
+          <div style="font-size: 1.8rem; font-weight: 700; color: #fff; margin-bottom: 4px;">Tide Direct Rails</div>
+          <div style="font-size: 0.8rem; color: rgba(255,255,255,0.6);">Automated IMPS Bank Nodes</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Cards Section -->
+  <section class="section-padding" id="pricing">
+    <div class="container">
+      <div class="features-header scroll-reveal">
+        <span class="section-label">Flexible plans</span>
+        <h2 class="section-title">Global Pricing Intelligence.</h2>
+        <p class="section-desc">
+          Based on live 2025–26 competitor pricing • Indian SME market positioning vs abroad markets
+        </p>
+      </div>
+
+
+
+      <!-- Feature-Price Comparison Table -->
+      <h3 class="section-title" style="font-size: 1.15rem; margin-bottom: 24px; text-align: left;">📊 Feature-Price Comparison — Where AetherLynx Fits</h3>
+      <div class="comparison-table-wrapper scroll-reveal">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Feature / Module</th>
+              <th>Competitor X</th>
+              <th>Competitor Y</th>
+              <th>Competitor Z</th>
+              <th>Competitor W</th>
+              <th class="highlight-us">AetherLynx</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Base HRIS</strong></td>
+              <td>$8/emp</td>
+              <td>—</td>
+              <td>Free</td>
+              <td>—</td>
+              <td class="highlight-us">$8/emp</td>
+            </tr>
+            <tr>
+              <td><strong>Expense management</strong></td>
+              <td>+addon</td>
+              <td>Free / $15</td>
+              <td>+addon</td>
+              <td>$9–15/user</td>
+              <td class="highlight-us">Included</td>
+            </tr>
+            <tr>
+              <td><strong>Payroll</strong></td>
+              <td>$35/user</td>
+              <td>—</td>
+              <td>$19/emp</td>
+              <td>+addon</td>
+              <td class="highlight-us">Included</td>
+            </tr>
+            <tr>
+              <td><strong>WhatsApp-native UX</strong></td>
+              <td>❌</td>
+              <td>❌</td>
+              <td>❌</td>
+              <td>❌</td>
+              <td class="highlight-us">✓ Core USP</td>
+            </tr>
+            <tr>
+              <td><strong>Indian compliance (PF/ESI/TDS)</strong></td>
+              <td>❌</td>
+              <td>❌</td>
+              <td>Partial</td>
+              <td>Partial</td>
+              <td class="highlight-us">✓ Native</td>
+            </tr>
+            <tr>
+              <td><strong>OCR expense capture</strong></td>
+              <td>✓</td>
+              <td>✓</td>
+              <td>✓</td>
+              <td>✓</td>
+              <td class="highlight-us">✓ WhatsApp</td>
+            </tr>
+            <tr>
+              <td><strong>White-label / co-brand</strong></td>
+              <td>❌</td>
+              <td>❌</td>
+              <td>❌</td>
+              <td>❌</td>
+              <td class="highlight-us">✓ Tide + ABCDL</td>
+            </tr>
+            <tr>
+              <td><strong>Minimum viable contract</strong></td>
+              <td>~$500/mo</td>
+              <td>$0</td>
+              <td>$0</td>
+              <td>$100K+/yr</td>
+              <td class="highlight-us">~$120/mo</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Recommended AetherLynx Pricing Grid -->
+      <h3 class="section-title" style="font-size: 1.15rem; margin-bottom: 24px; text-align: left;">💰 Recommended AetherLynx Pricing — India + Global Tiers</h3>
+      <div class="pricing-grid">
+        <!-- Starter Plan -->
+        <div class="pricing-card scroll-reveal">
+          <span class="pricing-tag">Starter</span>
+          <h3 class="pricing-title">Starter</h3>
+          <p class="pricing-desc">20–50 employees • Early-stage SMEs</p>
+          <div class="pricing-price">$6<span>/ employee / month</span></div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: -30px; margin-bottom: 30px;">≈ ₹499/emp/mo • Min. $120/mo</div>
+          
+          <h4 class="pricing-features-title">What's included</h4>
+          <ul class="pricing-features-list">
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Expense submit + OCR via WhatsApp</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Auto-approval policy engine</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Payroll (Indian statutory)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Leave & attendance</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Basic compliance (PF, ESI, TDS)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Audit trail (30-day retention)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Email + WhatsApp notifications</span>
+            </li>
+          </ul>
+          
+          <a href="./dashboard.html" class="btn btn-secondary" style="width: 100%;">Launch App</a>
+        </div>
+        
+        <!-- Growth Plan (Recommended) -->
+        <div class="pricing-card premium highlighted-pulse scroll-reveal" style="border: 2px solid #d4af37;">
+          <span class="pricing-tag" style="background-color: #d4af37; color: #0a0d14;">RECOMMENDED</span>
+          <h3 class="pricing-title">Growth</h3>
+          <p class="pricing-desc">51–200 employees • Scaling startups</p>
+          <div class="pricing-price">$12<span>/ employee / month</span></div>
+          <div style="font-size: 0.8rem; color: rgba(255,255,255,0.6); margin-top: -30px; margin-bottom: 30px;">≈ ₹999/emp/mo • Most popular tier</div>
+          
+          <h4 class="pricing-features-title" style="color: rgba(255,255,255,0.8);">What's included</h4>
+          <ul class="pricing-features-list">
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Everything in Starter</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>CFO AI Analyst desk</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Workforce intelligence (flight risk)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Digital Twin graph view</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>RBAC (5 role levels)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Full compliance engine (GST)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Audit trail (1-year retention)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>REST API access + webhooks</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Tide / ABCDL fintech rails</span>
+            </li>
+          </ul>
+          
+          <a href="./dashboard.html" class="btn btn-primary" style="width: 100%; background-color: #d4af37; border-color: #d4af37; color: #0a0d14;">Launch App</a>
+        </div>
+        
+        <!-- Enterprise Plan -->
+        <div class="pricing-card scroll-reveal">
+          <span class="pricing-tag">Enterprise</span>
+          <h3 class="pricing-title">Enterprise</h3>
+          <p class="pricing-desc">200–500 employees • Co-brand ready</p>
+          <div class="pricing-price">$20<span>/ employee / month</span></div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: -30px; margin-bottom: 30px;">≈ ₹1,649/emp/mo • Custom for 500+</div>
+          
+          <h4 class="pricing-features-title">What's included</h4>
+          <ul class="pricing-features-list">
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Everything in Growth</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>White-label portal (your brand)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>SSO (SAML 2.0 + Google WS)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Multi-entity / subsidiary support</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>SOC2 audit export</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Dedicated SLA (99.9% uptime)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Audit trail (7-year retention)</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Custom RBAC + field-level perms</span>
+            </li>
+            <li class="pricing-feature-item">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              <span>Dedicated CSM + onboarding</span>
+            </li>
+          </ul>
+          
+          <a href="#contact" class="btn btn-secondary" style="width: 100%;">Contact Sales</a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- F.A.Q Accordion Section -->
+  <section class="section-padding why-us" id="faq">
+    <div class="container">
+      <div class="features-header scroll-reveal">
+        <span class="section-label">Questions & Answers</span>
+        <h2 class="section-title">F.A.Q</h2>
+        <p class="section-desc">
+          Clear answers from real people who understand your team, your context, and your priorities.
+        </p>
+      </div>
+      
+      <div class="faq-container">
+        <!-- FAQ 1 -->
+        <div class="faq-item scroll-reveal">
+          <button class="faq-question">
+            <span>How does AetherLynx reduce complexity for teams?</span>
+            <svg class="faq-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              AetherLynx connects all elements of your expense management, HR operations, and banking rails into a single, unified operations ledger. By eliminating scattered spreadsheets and disconnected tools, teams get real-time dashboards, automated compliance scanning, and a single source of truth that remains completely frictionless.
+            </div>
+          </div>
+        </div>
+        
+        <!-- FAQ 2 -->
+        <div class="faq-item scroll-reveal">
+          <button class="faq-question">
+            <span>Can we integrate existing business bank accounts?</span>
+            <svg class="faq-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              Yes, AetherLynx supports direct API integrations with premium financial institutions (including partner gateways like Tide Bank). Transactions, payouts, and salary disbursements sync automatically with zero manual file uploads.
+            </div>
+          </div>
+        </div>
+        
+        <!-- FAQ 3 -->
+        <div class="faq-item scroll-reveal">
+          <button class="faq-question">
+            <span>What compliance standards are built into the platform?</span>
+            <svg class="faq-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              Our ledger features a real-time automated tax and regulatory audit engine. It validates GSTIN data, runs PAN verification, calculates TDS withholding, and prepares filing reports (such as Form 24Q) automatically, keeping your operations fully compliant.
+            </div>
+          </div>
+        </div>
+        
+        <!-- FAQ 4 -->
+        <div class="faq-item scroll-reveal">
+          <button class="faq-question">
+            <span>Is there a setup fee or hidden hosting cost?</span>
+            <svg class="faq-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              No. With our self-hosted core infrastructure, you can deploy the entire AetherLynx environment on your own cloud provider or free platforms like Vercel/Netlify for $0/month. There are no hidden fees, subscriptions, or seat license costs.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Form Section -->
+  <section class="section-padding" id="contact">
+    <div class="container">
+      <div class="features-header scroll-reveal">
+        <span class="section-label">Connect with us</span>
+        <h2 class="section-title">Talk to an expert.</h2>
+        <p class="section-desc">
+          No bots. No ticket numbers. Just real people who understand how you work and how to help you move faster and further.
+        </p>
+      </div>
+      
+      <div class="contact-wrapper scroll-reveal">
+        <form class="contact-form" id="contact-form-el" action="https://formsubmit.co/bhoomisahay@aeterlynx.com" method="POST">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="contact-name" class="form-label">Name</label>
+              <input type="text" id="contact-name" name="Name" class="form-control" placeholder="Enter your name" required>
+            </div>
+            
+            <div class="form-group">
+              <label for="contact-email" class="form-label">Email</label>
+              <input type="email" id="contact-email" name="Email" class="form-control" placeholder="name@company.com" required>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="contact-phone" class="form-label">Phone number</label>
+              <input type="tel" id="contact-phone" name="Phone" class="form-control" placeholder="+91 XXXXX XXXXX">
+            </div>
+            
+            <div class="form-group">
+              <label for="contact-location" class="form-label">Location</label>
+              <input type="text" id="contact-location" name="Location" class="form-control" placeholder="City, Country">
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="contact-company" class="form-label">Company name</label>
+              <input type="text" id="contact-company" name="Company" class="form-control" placeholder="e.g. AetherLynx Pvt Ltd" required>
+            </div>
+            
+            <div class="form-group">
+              <label for="contact-size" class="form-label">Company size</label>
+              <select id="contact-size" name="Size" class="form-control">
+                <option value="1-10">1-10 employees</option>
+                <option value="11-50">11-50 employees</option>
+                <option value="51-200">51-200 employees</option>
+                <option value="201-500">201-500 employees</option>
+                <option value="500+">500+ employees</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="contact-message" class="form-label">Message</label>
+            <textarea id="contact-message" name="Message" class="form-control" placeholder="How can we help you expand your payments business?" required></textarea>
+          </div>
+          
+          <button type="submit" class="btn btn-primary" style="justify-content: center;" id="contact-submit-btn">Send message</button>
+          
+          <p class="form-note">Responses usually take 48 hours.</p>
+        </form>
+        
+        <!-- Contact Success Overlay Card -->
+        <div class="contact-success" id="contact-success-overlay">
+          <svg class="success-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <h3 class="pricing-title" style="margin-bottom: 8px;">Message Sent!</h3>
+          <p style="color: var(--text-secondary); margin-bottom: 24px;">Thank you for reaching out. An expert from our team will get in touch with you shortly.</p>
+          <button class="btn btn-primary" id="btn-success-close">Done</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-top">
+      <div class="footer-brand">
+        <a href="#" class="footer-brand-logo">
+          <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 28px; height: 28px;">
+            <path d="M22 55 C22 30, 78 30, 78 45" stroke="#d4af37" stroke-width="2" stroke-linecap="round" fill="none" />
+            <path d="M12 57 C15 57, 25 62, 35 64 C31 66, 26 68, 20 70 C26 68, 34 66, 40 64 C36 68, 30 72, 24 76 C31 72, 39 68, 44 64 C40 70, 34 76, 27 82 C34 76, 43 70, 48 64 C45 71, 38 78, 30 86 C38 78, 47 70, 52 62 C55 58, 58 50, 61 42 C62 38, 64 35, 66 27 C67 24, 69 21, 71 23 C73 25, 74 29, 74 34 C73 41, 69 49, 64 57 C59 64, 52 71, 44 78 C52 72, 60 65, 66 56 C70 47, 73 37, 72 27 C71 23, 69 20, 66 17 C61 14, 55 17, 50 22 C40 31, 28 38, 12 43 Z" fill="#fbfafc" />
+            <path d="M32 66 C38 65, 44 62, 48 58" stroke="#d4af37" stroke-width="1.5" stroke-linecap="round" fill="none" />
+          </svg>
+          <span>AetherLynx</span>
+        </a>
+        <p class="footer-brand-desc">
+          Helping companies expand payments business through SaaS infrastructure and client acquisition.
+        </p>
+      </div>
+      
+      <div>
+        <h4 class="footer-column-title">Products</h4>
+        <ul class="footer-links">
+          <li><a href="./dashboard.html" class="footer-link">Ledger Dashboard</a></li>
+          <li><a href="#" class="footer-link">Compliance Intel</a></li>
+          <li><a href="#" class="footer-link">Policy Engine</a></li>
+          <li><a href="#" class="footer-link">Workforce Intel</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="footer-column-title">Resources</h4>
+        <ul class="footer-links">
+          <li><a href="#" class="footer-link">Blog</a></li>
+          <li><a href="#" class="footer-link">Design Assets</a></li>
+          <li><a href="#" class="footer-link">Careers</a></li>
+          <li><a href="#" class="footer-link">Resources Library</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="footer-column-title">Company</h4>
+        <ul class="footer-links">
+          <li><a href="#" class="footer-link">About Us</a></li>
+          <li><a href="#" class="footer-link">Partnerships</a></li>
+          <li><a href="#" class="footer-link">Support Desk</a></li>
+          <li><a href="#" class="footer-link">Legal Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <div class="container footer-bottom">
+      <p class="footer-copy">&copy; 2026 AetherLynx. All rights reserved.</p>
+      <div class="footer-extra-links">
+        <a href="#" class="footer-extra-link">Privacy Policy</a>
+        <a href="#" class="footer-extra-link">Terms of Service</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Main JavaScript bundle -->
+  <script src="landing.js"></script>
+</body>
+</html>

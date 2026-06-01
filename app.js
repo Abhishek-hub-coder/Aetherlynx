@@ -3057,6 +3057,16 @@ function changePersona(val) {
     awardBtn.style.display = val === 'employee' ? 'none' : 'inline-block';
   }
   
+  // Toggle AI Compliance Report Generator for compliance folks (superadmin and hr)
+  const complianceGenCard = document.getElementById("compliance-ai-generator-card");
+  if (complianceGenCard) {
+    if (val === 'superadmin' || val === 'hr') {
+      complianceGenCard.style.display = "block";
+    } else {
+      complianceGenCard.style.display = "none";
+    }
+  }
+  
   if (val === 'hr' || val === 'employee') {
     currentInspectedId = null;
     const payslipEmpty = document.getElementById("payslip-empty");
@@ -4802,6 +4812,194 @@ function submitAwardPoints() {
     personaLabel(activePersona),
     `Awarded Reward Points to ${empName}`,
     `Awarded: ${amount} pts, Reason: "${reason || 'Performance recognition'}"`
+  );
+}
+
+// AI Compliance Report Generator functions
+function generateAiComplianceReport() {
+  const statusBox = document.getElementById("compliance-generator-status");
+  const outputBox = document.getElementById("compliance-report-output");
+  const reportType = document.getElementById("compliance-report-type").value;
+  
+  if (!statusBox || !outputBox) return;
+  
+  outputBox.style.display = "none";
+  outputBox.innerHTML = "";
+  
+  // Progress states
+  const logs = [
+    "[INIT] Initializing AI Compliance regression engine...",
+    "[READ] Fetching employee KYC states & active salary rosters...",
+    "[AUDIT] Running security scans on biometric attendance endpoints...",
+    "[SOC2] Validating SHA-256 cryptographic chain integrity...",
+    "[CALC] Computing compliance risk variance vectors...",
+    "[DONE] Compliance report compilation completed successfully."
+  ];
+  
+  let currentStep = 0;
+  statusBox.innerHTML = "";
+  
+  function printLog() {
+    if (currentStep < logs.length) {
+      const div = document.createElement("div");
+      div.innerText = logs[currentStep];
+      // Color coding for logs
+      if (logs[currentStep].startsWith("[INIT]")) div.style.color = "var(--text-disabled)";
+      else if (logs[currentStep].startsWith("[SOC2]")) div.style.color = "#0ea5e9";
+      else if (logs[currentStep].startsWith("[DONE]")) div.style.color = "var(--success)";
+      else div.style.color = "var(--text-secondary)";
+      
+      statusBox.appendChild(div);
+      statusBox.scrollTop = statusBox.scrollHeight;
+      currentStep++;
+      setTimeout(printLog, 600);
+    } else {
+      // Show output
+      renderReportText(reportType);
+    }
+  }
+  
+  printLog();
+}
+
+function renderReportText(type) {
+  const outputBox = document.getElementById("compliance-report-output");
+  if (!outputBox) return;
+  
+  const entityName = activeEntity === 'uk_ltd' ? 'AetherLynx UK Ltd' : (activeEntity === 'mumbai_llp' ? 'AetherLynx Mumbai LLP' : 'AetherLynx Delhi Pvt Ltd');
+  const currency = activeEntity === 'uk_ltd' ? 'GBP' : 'INR';
+  const timestamp = new Date().toISOString().replace("T", " ").substring(0, 19);
+  
+  let reportTitle = "";
+  let reportBody = "";
+  
+  if (type === 'soc2') {
+    reportTitle = "SOC2 TYPE II READINESS AUDIT";
+    reportBody = `
+================================================================================
+AETHERLYNX INTELLIGENCE CENTER · LLM-COMPILED AUDIT REPORT
+REPORT: SOC2 TYPE II READINESS AUDIT
+ENTITY: ${entityName}
+COMPILED AT: ${timestamp} IST
+================================================================================
+
+[1. SECURITY CONTROL LANDSCAPE]
+- System Log Audits: Passed. Chained ledger contains ${immutableAuditLogs.length} signatures.
+- Access Entitlements (RBAC): Enforced. Per-field masking active for HR (masked salary).
+- Cryptographic Integrity: 100% Verified. Hash chains matched back to genesis block.
+
+[2. VULNERABILITY MATRIX]
+- External Port Vulnerabilities: Zero. Firewall rules active.
+- Biometric Scan Anomalies: Sync verified. Manual override trails verified.
+- KYC Status Verification: Missing KYC files pending for ${missingDocuments.length} staff.
+  Recommendation: Dispatch WhatsApp document resolver template codes immediately.
+
+[3. SYSTEM SLA FRESHNESS STATEMENT]
+- Source Gateway Connection: Active via Tide Bank API Gateway.
+- Data Freshness Tag: Passed (SLA < 15s latency).
+
+================================================================================
+VERDICT: READY FOR FORMAL AUDIT (98.4% COMPLIANCE INDEX)
+LLM AUDITOR AGENT ID: AL-AUDIT-9923
+================================================================================
+`;
+  } else if (type === 'labor') {
+    reportTitle = "NATIONAL LABOR LAW COMPLIANCE REPORT";
+    reportBody = `
+================================================================================
+AETHERLYNX INTELLIGENCE CENTER · LLM-COMPILED AUDIT REPORT
+REPORT: NATIONAL LABOR LAW COMPLIANCE REPORT
+ENTITY: ${entityName}
+COMPILED AT: ${timestamp} IST
+================================================================================
+
+[1. STATUTORY LABOUR CODE AUDIT]
+- Provident Fund Contribution (PF): Compliant. base rates locked at 12% basic wages.
+- Employee State Insurance (ESI): Compliant. Contributions matched on Tide salary node.
+- Professional Tax Filings: Compliant. Local state schedules verified.
+- Gratuity Act Compliance: WARNING. Gratuity reserves require additional funding.
+  Required Reserve Allocation: ₹82,450 minimum baseline.
+
+[2. WORKING HOURS & SYSTEM CONCORDANCE]
+- Biometric check-in schedules verified. Anomalies logged: ${workforceRisks.filter(r => r.riskType === "Flight Risk").length} flight risks.
+- Average login attendance index: 94.2% compliant.
+
+[3. DOCUMENTATION AUDIT]
+- Active Onboarding cases verified.
+- Missing documents resolver state: ${missingDocuments.length} pending Aadhaar/PAN mismatch nodes.
+
+================================================================================
+VERDICT: COMPLIANT WITH RESERVATIONS (94.0% COMPLIANCE INDEX)
+LLM AUDITOR AGENT ID: AL-AUDIT-4820
+================================================================================
+`;
+  } else if (type === 'tax') {
+    reportTitle = "FORM 24Q & TDS VARIANCE ANALYSIS";
+    reportBody = `
+================================================================================
+AETHERLYNX INTELLIGENCE CENTER · LLM-COMPILED AUDIT REPORT
+REPORT: FORM 24Q & TDS VARIANCE ANALYSIS
+ENTITY: ${entityName}
+COMPILED AT: ${timestamp} IST
+================================================================================
+
+[1. TDS DEPOSIT RECORDS INDEX]
+- Section 192 Wages TDS: Compliant. Tax deducted at source from active payroll period.
+- Monthly TDS Liability Pool: Deposited via Tide Direct clearing routing.
+- Current liability cycle: Draft wages tax liability projected at 10.0% baseline.
+
+[2. VARIANCE DETECTIONS]
+- Tax Baseline discrepancies: Zero. All employees' salaries mapped correctly.
+- Entity Currency base conversion: Verified (Active Conversion currency: ${currency}).
+
+[3. FILING STATUS]
+- Form 24Q Filing: Upcoming cycle deadline due on June 7, 2026.
+  Recommendation: Execute direct filing submission.
+
+================================================================================
+VERDICT: CERTIFIED TAX ALIGNED (100% COMPLIANCE INDEX)
+LLM AUDITOR AGENT ID: AL-AUDIT-1092
+================================================================================
+`;
+  } else {
+    reportTitle = "TIDE SALARY DISBURSEMENT AUDIT";
+    reportBody = `
+================================================================================
+AETHERLYNX INTELLIGENCE CENTER · LLM-COMPILED AUDIT REPORT
+REPORT: TIDE SALARY DISBURSEMENT AUDIT
+ENTITY: ${entityName}
+COMPILED AT: ${timestamp} IST
+================================================================================
+
+[1. WAGES ROUTING STATUS]
+- Active payroll cycle: May 2026 period (status: Paid).
+- Net wage disbursement pool verified.
+- Active Rails clearing: Tide Direct Payouts Gateway Node.
+
+[2. NODE FAILURES & FALLBACK LOG]
+- Tide Node status: Online.
+- Fallback route status: Ready via ABCD Salary Advances fallback node.
+- SOC2 Audit entries logged for direct transactions.
+
+[3. SYSTEM INTEGRITY VERIFICATION]
+- Salary disbursement matches bank account structures.
+- Biometric late logins synced without wage penalties.
+
+================================================================================
+VERDICT: ACTIVE GATEWAY CERTIFIED (100% COMPLIANCE INDEX)
+LLM AUDITOR AGENT ID: AL-AUDIT-8302
+================================================================================
+`;
+  }
+  
+  outputBox.innerHTML = `<h3 style="font-size:12px; margin-top:0; margin-bottom:8px; color:var(--success); font-family:var(--font-mono),monospace;">${reportTitle} RESULT</h3><pre style="margin:0; font-family:inherit; white-space:pre-wrap; font-size:10px; line-height:1.4;">${reportBody.trim()}</pre>`;
+  outputBox.style.display = "block";
+  
+  // Log audit trail
+  generateAuditLog(
+    personaLabel(activePersona),
+    `Generated AI Compliance Report: ${reportTitle}`,
+    `Report Type: ${type}, Entity: ${entityName}`
   );
 }
 

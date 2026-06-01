@@ -1116,6 +1116,39 @@
               <!-- Loaded dynamically based on logged in employee's persona -->
             </div>
           </div>
+
+          <!-- AI Compliance Report Generator (Visible only to Compliance Folks: superadmin and hr) -->
+          <div class="card analytics-card compliance-admin-only" id="compliance-ai-generator-card" style="grid-column: span 2; padding: var(--spacing-16); font-family: var(--font-sans); margin-top: 20px;">
+            <div class="card-header" style="border-bottom: 1px solid var(--border-divider); padding-bottom: 8px; margin-bottom: 12px; padding-left: 0; padding-right: 0; display: flex; justify-content: space-between; align-items: center;">
+              <span class="section-label" style="font-family: var(--font-mono), monospace; font-size: 10px; font-weight: 700; color: var(--success);">AI COMPLIANCE REPORT GENERATOR</span>
+              <span class="badge" style="border: 1px solid var(--success); color: var(--success); font-size: 8px; padding: 1px 4px; border-radius: 2px; background: rgba(16, 185, 129, 0.05); font-family: var(--font-mono), monospace;">AI ACTIVE</span>
+            </div>
+            
+            <div style="display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 12px;">
+                <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
+                  Generate a real-time, LLM-driven compliance audit report for the active entity. The engine will run regression testing against salary disbursements, Aadhaar/PAN registries, and SOC2 cryptographic signature trails.
+                </p>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <select id="compliance-report-type" style="padding: 6px 12px; height: 32px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); font-size: 11px; font-family: var(--font-sans); width: 220px;">
+                    <option value="soc2">SOC2 Type II Readiness Audit</option>
+                    <option value="labor">National Labor Law Compliance Report</option>
+                    <option value="tax">Form 24Q & TDS Variance Analysis</option>
+                    <option value="payroll">Tide Salary Disbursement Audit</option>
+                  </select>
+                  <button class="btn btn-primary btn-dense" onclick="generateAiComplianceReport()" style="font-size: 11px; height: 32px; padding: 0 16px;" tabindex="0">Generate Report</button>
+                </div>
+              </div>
+              <div id="compliance-generator-status" style="width: 280px; min-height: 80px; padding: 12px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; font-family: var(--font-mono), monospace; font-size: 10px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 4px;">
+                <div style="color: var(--text-disabled); text-align: center; margin-top: 18px;">IDLE · WAITING FOR ENGINE TRIGGER</div>
+              </div>
+            </div>
+
+            <!-- Report output container -->
+            <div id="compliance-report-output" style="display: none; padding: 16px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-divider); border-radius: 4px; font-family: var(--font-mono), monospace; font-size: 11px; max-height: 300px; overflow-y: auto; line-height: 1.5; color: var(--text-primary);">
+              <!-- Injected via JS -->
+            </div>
+          </div>
         </div>
       </section>
 

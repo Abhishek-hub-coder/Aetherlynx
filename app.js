@@ -8,6 +8,42 @@
 // 1. Expense Claims
 let activeExpenses = [
   {
+    id: "EXP-2045",
+    employeeName: "Meera Joshi",
+    employeeId: "EMP-045",
+    merchant: "Travel Provider",
+    category: "Travel",
+    amount: 22100,
+    gstin: "27DDDDD4444D4Z4",
+    date: "2026-06-02",
+    complianceStatus: "Passed",
+    status: "Pending"
+  },
+  {
+    id: "EXP-2044",
+    employeeName: "Tara Iyer",
+    employeeId: "EMP-044",
+    merchant: "Advertising Network",
+    category: "Ads",
+    amount: 127000,
+    gstin: "27EEEEE5555E5Z5",
+    date: "2026-06-01",
+    complianceStatus: "Flagged",
+    status: "Pending"
+  },
+  {
+    id: "EXP-2041",
+    employeeName: "Neha Kapoor",
+    employeeId: "EMP-041",
+    merchant: "Restaurant Client Dinner",
+    category: "Client Dinner",
+    amount: 18400,
+    gstin: "27FFFFF6666F6Z6",
+    date: "2026-05-30",
+    complianceStatus: "Passed",
+    status: "Pending"
+  },
+  {
     id: "AL-1092",
     employeeName: "Aditya Verma",
     employeeId: "AL-003",
@@ -17,7 +53,7 @@ let activeExpenses = [
     gstin: "07AAAAA1111A1Z1",
     date: "2026-05-28",
     complianceStatus: "Passed",
-    status: "Pending" // Pending, Approved, Paid
+    status: "Pending"
   },
   {
     id: "AL-1091",
@@ -65,7 +101,7 @@ let employeesList = [
     department: "Operations",
     role: "Finance Director",
     joinedDate: "2025-01-10",
-    status: "Active", // Active, Onboarding, Exit-Pending
+    status: "Active",
     selfScore: "4.8",
     finalGrade: "Grade A+",
     ratingStatus: "Calibrated"
@@ -113,11 +149,96 @@ let employeesList = [
     selfScore: "--",
     finalGrade: "TBD",
     ratingStatus: "Pending Goal Alignment"
+  },
+  {
+    id: "EMP-045",
+    name: "Meera Joshi",
+    department: "Operations",
+    role: "Operations Executive",
+    joinedDate: "2025-05-15",
+    status: "Active",
+    selfScore: "4.4",
+    finalGrade: "Grade B",
+    ratingStatus: "Manager Review"
+  },
+  {
+    id: "EMP-008",
+    name: "Karthik Nair",
+    department: "Engineering",
+    role: "Software Engineer",
+    joinedDate: "2024-02-10",
+    status: "Active",
+    selfScore: "4.3",
+    finalGrade: "Grade B+",
+    ratingStatus: "Manager Review"
+  },
+  {
+    id: "EMP-014",
+    name: "Rahul Pillai",
+    department: "Engineering",
+    role: "Associate Software Engineer",
+    joinedDate: "2025-09-01",
+    status: "Active",
+    selfScore: "4.1",
+    finalGrade: "Grade B",
+    ratingStatus: "Manager Review"
+  },
+  {
+    id: "EMP-044",
+    name: "Tara Iyer",
+    department: "Marketing",
+    role: "Marketing Specialist",
+    joinedDate: "2025-08-01",
+    status: "Active",
+    selfScore: "4.0",
+    finalGrade: "Grade B",
+    ratingStatus: "Calibrated"
+  },
+  {
+    id: "EMP-041",
+    name: "Neha Kapoor",
+    department: "Sales",
+    role: "Sales Specialist",
+    joinedDate: "2025-07-01",
+    status: "Active",
+    selfScore: "4.2",
+    finalGrade: "Grade B+",
+    ratingStatus: "Calibrated"
   }
 ];
 
 // 3. Leave Requests Database
 let leaveRequests = [
+  {
+    id: "LV-101",
+    employeeName: "Amit Kumar",
+    employeeId: "EMP-009",
+    leaveType: "SICK",
+    duration: 1,
+    dates: "2026-06-02 ➔ 2026-06-03",
+    reason: "Fever",
+    status: "Pending"
+  },
+  {
+    id: "LV-102",
+    employeeName: "Karthik Nair",
+    employeeId: "EMP-008",
+    leaveType: "CASUAL",
+    duration: 2,
+    dates: "2026-06-10 ➔ 2026-06-12",
+    reason: "Family event",
+    status: "Pending"
+  },
+  {
+    id: "LV-103",
+    employeeName: "Meera Joshi",
+    employeeId: "EMP-045",
+    leaveType: "EARNED",
+    duration: 7,
+    dates: "2026-06-15 ➔ 2026-06-22",
+    reason: "Personal travel",
+    status: "Pending"
+  },
   {
     id: "AL-LV-204",
     employeeName: "Aditya Verma",
@@ -126,7 +247,7 @@ let leaveRequests = [
     duration: 3,
     dates: "10-Jun to 12-Jun (2026)",
     reason: "Family wedding in Jaipur",
-    status: "Pending" // Pending, Approved, Rejected
+    status: "Pending"
   },
   {
     id: "AL-LV-205",
@@ -148,7 +269,7 @@ let payrollPeriods = [
     grossWages: 2523560,
     pfESI: 302827,
     tds: 252356,
-    status: "Paid", // Paid, Draft, Processed
+    status: "Paid",
     rails: "Tide Direct Payouts"
   },
   {
@@ -218,54 +339,90 @@ let criticalAlerts = [
 // 6. Centralized Approvals Queue State Data
 let approvalQueue = [
   {
-    id: "appr-001",
+    id: "EXP-2045",
+    type: "Expense Claim",
+    employeeName: "Meera Joshi",
+    category: "Travel",
+    amount: "₹22.1K",
+    status: "PENDING",
+    department: "Operations"
+  },
+  {
+    id: "EXP-2044",
+    type: "Expense Claim",
+    employeeName: "Tara Iyer",
+    category: "Ads",
+    amount: "₹1.27 L",
+    status: "FLAGGED",
+    department: "Marketing"
+  },
+  {
+    id: "EXP-2041",
+    type: "Expense Claim",
+    employeeName: "Neha Kapoor",
+    category: "Client Dinner",
+    amount: "₹18.4K",
+    status: "PENDING",
+    department: "Sales"
+  },
+  {
+    id: "LV-101",
     type: "Leave Request",
-    employeeName: "Priya Patel",
-    department: "Engineering",
-    details: "Sick Leave (1 day, June 2)",
-    amount: "--",
-    date: "2026-05-30",
-    priority: "medium"
-  },
-  {
-    id: "appr-002",
-    type: "Reimbursement",
-    employeeName: "Aditya Verma",
-    department: "Sales",
-    details: "The Oberoi Grand (Meals)",
-    amount: "₹3,750",
-    date: "2026-05-28",
-    priority: "high"
-  },
-  {
-    id: "appr-003",
-    type: "Salary Revision",
+    leaveType: "SICK",
     employeeName: "Amit Kumar",
-    department: "HR",
-    details: "Proposed 12% salary baseline calibration.",
-    amount: "+₹14,500/mo",
-    date: "2026-05-29",
-    priority: "high"
+    dateRange: "2026-06-02 ➔ 2026-06-03",
+    reason: "Fever",
+    department: "HR"
   },
   {
-    id: "appr-004",
-    type: "Vendor Payout",
-    employeeName: "Hetzner Cloud Cluster",
-    department: "DevOps",
-    details: "Dedicated server node cluster infrastructure.",
-    amount: "₹1,20,000",
-    date: "2026-05-30",
-    priority: "critical"
+    id: "LV-102",
+    type: "Leave Request",
+    leaveType: "CASUAL",
+    employeeName: "Karthik Nair",
+    dateRange: "2026-06-10 ➔ 2026-06-12",
+    reason: "Family event",
+    department: "Engineering"
   },
   {
-    id: "appr-005",
-    type: "Employee Onboarding",
-    employeeName: "Neha Gupta",
-    department: "Marketing",
-    details: "SEO Growth Hacker role profile creation.",
-    amount: "--",
-    date: "2026-05-30",
-    priority: "medium"
+    id: "LV-103",
+    type: "Leave Request",
+    leaveType: "EARNED",
+    employeeName: "Meera Joshi",
+    dateRange: "2026-06-15 ➔ 2026-06-22",
+    reason: "Personal travel",
+    department: "Operations"
+  },
+  {
+    id: "APR-101",
+    type: "Appraisal Calibration",
+    employeeName: "Amit Kumar",
+    delta: "L4 ➔ L5",
+    percentage: "+18%",
+    department: "HR"
+  },
+  {
+    id: "APR-102",
+    type: "Appraisal Calibration",
+    employeeName: "Karthik Nair",
+    delta: "L3 ➔ L4",
+    percentage: "+12.5%",
+    department: "Engineering"
+  },
+  {
+    id: "APR-103",
+    type: "Appraisal Calibration",
+    employeeName: "Meera Joshi",
+    delta: "AE-II ➔ AE-III",
+    percentage: "+9.5%",
+    department: "Operations"
+  },
+  {
+    id: "APR-104",
+    type: "Appraisal Calibration",
+    employeeName: "Rahul Pillai",
+    delta: "L2 ➔ L3",
+    percentage: "+8%",
+    department: "Engineering"
   }
 ];
 
@@ -614,11 +771,23 @@ function recalculateDashboardStats() {
     statPendingCountLabel.innerHTML = `<span>${pendingCount} pending • oldest 3d ago</span>`;
   }
 
-  // Update approvals nav badge count dynamically
+  // Update approvals nav badge count dynamically (persona-filtered)
   const pendingApprovalsCountBadge = document.getElementById("pending-approvals-badge");
   if (pendingApprovalsCountBadge) {
-    pendingApprovalsCountBadge.innerText = pendingCount + approvalQueue.length;
-    pendingApprovalsCountBadge.style.display = (pendingCount + approvalQueue.length) === 0 ? "none" : "inline-flex";
+    const visibleApprovalsCount = approvalQueue.filter(appr => {
+      if (activePersona === 'superadmin') return true;
+      if (activePersona === 'hr') return appr.type === "Leave Request" || appr.type === "Appraisal Calibration" || appr.department === "HR" || appr.department === "Human Resources" || appr.department === "Operations";
+      if (activePersona === 'director') return appr.department === "Engineering" || appr.department === "DevOps";
+      if (activePersona === 'manager') return appr.department === "Marketing" || appr.department === "Sales";
+      return false;
+    }).length;
+    pendingApprovalsCountBadge.innerText = visibleApprovalsCount > 0 ? `${visibleApprovalsCount} OPEN` : "";
+    pendingApprovalsCountBadge.style.display = visibleApprovalsCount === 0 ? "none" : "inline-flex";
+    pendingApprovalsCountBadge.style.backgroundColor = "rgba(245, 158, 11, 0.15)";
+    pendingApprovalsCountBadge.style.color = "var(--warning)";
+    pendingApprovalsCountBadge.style.border = "1px solid rgba(245, 158, 11, 0.3)";
+    pendingApprovalsCountBadge.style.padding = "3px 8px";
+    pendingApprovalsCountBadge.style.borderRadius = "4px";
   }
 
   // Update finance desk nav badge count dynamically
@@ -1212,16 +1381,24 @@ function resolveAlert(alertId, actionCall) {
 
 // --- Centralized Approvals Inbox Views ---
 function renderApprovalQueue() {
-  const approvalsContainer = document.getElementById("approval-cards-container");
-  if (!approvalsContainer) return;
-  approvalsContainer.innerHTML = "";
+  const approvalsView = document.getElementById("approvals-view");
+  if (!approvalsView) return;
+
+  const expensesContainer = document.getElementById("approvals-expenses-list");
+  const leavesContainer = document.getElementById("approvals-leaves-list");
+  const appraisalsContainer = document.getElementById("approvals-appraisals-list");
+  const emptyState = document.getElementById("approvals-empty-state");
+
+  if (expensesContainer) expensesContainer.innerHTML = "";
+  if (leavesContainer) leavesContainer.innerHTML = "";
+  if (appraisalsContainer) appraisalsContainer.innerHTML = "";
 
   const visibleApprovals = approvalQueue.filter(appr => {
     if (activePersona === 'superadmin') {
       return true;
     }
     if (activePersona === 'hr') {
-      return appr.type === "Leave Request" || appr.type === "Salary Revision" || appr.department === "HR" || appr.department === "Operations";
+      return appr.type === "Leave Request" || appr.type === "Appraisal Calibration" || appr.department === "HR" || appr.department === "Human Resources" || appr.department === "Operations";
     }
     if (activePersona === 'director') {
       return appr.department === "Engineering" || appr.department === "DevOps";
@@ -1233,55 +1410,180 @@ function renderApprovalQueue() {
   });
 
   const pendingCount = visibleApprovals.length;
-  const badge = document.getElementById("pending-approvals-badge");
-  if (badge) {
-    badge.innerText = pendingCount;
-    badge.style.display = pendingCount === 0 ? "none" : "inline-flex";
+  
+  // Update view header badge
+  const headerBadge = document.getElementById("approvals-open-badge");
+  if (headerBadge) {
+    headerBadge.innerText = `${pendingCount} OPEN`;
+    headerBadge.style.display = pendingCount === 0 ? "none" : "inline-flex";
   }
 
+  // Update sidebar badge
+  const sidebarBadge = document.getElementById("pending-approvals-badge");
+  if (sidebarBadge) {
+    sidebarBadge.innerText = pendingCount > 0 ? `${pendingCount} OPEN` : "";
+    sidebarBadge.style.display = pendingCount === 0 ? "none" : "inline-flex";
+    sidebarBadge.style.backgroundColor = "rgba(245, 158, 11, 0.15)";
+    sidebarBadge.style.color = "var(--warning)";
+    sidebarBadge.style.border = "1px solid rgba(245, 158, 11, 0.3)";
+    sidebarBadge.style.padding = "3px 8px";
+    sidebarBadge.style.borderRadius = "4px";
+  }
+
+  const visibleExpenses = visibleApprovals.filter(a => a.type === "Expense Claim" || a.type === "Reimbursement");
+  const visibleLeaves = visibleApprovals.filter(a => a.type === "Leave Request");
+  const visibleAppraisals = visibleApprovals.filter(a => a.type === "Appraisal Calibration");
+
+  // Update KPI counts
+  const expCountEl = document.getElementById("stat-expense-count");
+  if (expCountEl) expCountEl.innerText = visibleExpenses.length;
+  const leaveCountEl = document.getElementById("stat-leave-count");
+  if (leaveCountEl) leaveCountEl.innerText = visibleLeaves.length;
+  const appraisalCountEl = document.getElementById("stat-appraisal-count");
+  if (appraisalCountEl) appraisalCountEl.innerText = visibleAppraisals.length;
+
   if (pendingCount === 0) {
-    approvalsContainer.innerHTML = `<div style="grid-column: span 3; text-align:center; color:var(--text-secondary); padding:48px;">No pending items in your Approvals inbox.</div>`;
+    if (emptyState) emptyState.style.display = "block";
+    const cardExp = document.getElementById("approval-card-expenses");
+    const cardLeave = document.getElementById("approval-card-leaves");
+    const cardApr = document.getElementById("approval-card-appraisals");
+    if (cardExp) cardExp.style.display = "none";
+    if (cardLeave) cardLeave.style.display = "none";
+    if (cardApr) cardApr.style.display = "none";
     return;
   }
 
-  visibleApprovals.forEach(appr => {
-    const card = document.createElement("div");
-    card.className = "approval-card";
-    
-    card.innerHTML = `
-      <div class="approval-card-header">
-        <span class="section-label" style="font-size:11px; color:var(--text-primary); font-weight:600;">${appr.type}</span>
-        <span class="priority-badge ${appr.priority}">${appr.priority}</span>
-      </div>
-      <div class="approval-card-body">
-        <div class="approval-detail-row">
-          <span class="approval-label">Employee</span>
-          <span class="approval-value">${appr.employeeName}</span>
+  if (emptyState) emptyState.style.display = "none";
+
+  // Hide empty category cards, show active ones
+  const cardExp = document.getElementById("approval-card-expenses");
+  if (cardExp) cardExp.style.display = visibleExpenses.length > 0 ? "flex" : "none";
+  const cardLeave = document.getElementById("approval-card-leaves");
+  if (cardLeave) cardLeave.style.display = visibleLeaves.length > 0 ? "flex" : "none";
+  const cardApr = document.getElementById("approval-card-appraisals");
+  if (cardApr) cardApr.style.display = visibleAppraisals.length > 0 ? "flex" : "none";
+
+  // Render expenses
+  if (expensesContainer) {
+    visibleExpenses.forEach(exp => {
+      const badgeClass = exp.status === "FLAGGED" ? "badge-danger" : "badge-warning";
+      const badgeBg = exp.status === "FLAGGED" ? "rgba(239, 68, 68, 0.15)" : "rgba(245, 158, 11, 0.15)";
+      const badgeColor = exp.status === "FLAGGED" ? "var(--danger)" : "var(--warning)";
+      const badgeBorder = exp.status === "FLAGGED" ? "rgba(239, 68, 68, 0.3)" : "rgba(245, 158, 11, 0.3)";
+      
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.justifyContent = "space-between";
+      row.style.alignItems = "center";
+      row.style.padding = "12px 0";
+      row.style.borderBottom = "0.5px solid rgba(255, 255, 255, 0.06)";
+      
+      row.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <span class="badge" style="background-color: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 2px; text-transform: uppercase; margin-left: 0; min-width: 60px; text-align: center;">${exp.status}</span>
+          <span style="font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); min-width: 70px;">${exp.id}</span>
+          <span style="font-size: 13px; color: var(--text-primary); font-weight: 500;">
+            ${exp.employeeName} 
+            <span style="color: var(--text-disabled); font-weight: 400; margin: 0 4px;">·</span> 
+            <span style="color: var(--text-secondary);">${exp.category}</span>
+          </span>
         </div>
-        <div class="approval-detail-row">
-          <span class="approval-label">Department</span>
-          <span class="approval-value">${appr.department}</span>
+        <div style="display: flex; align-items: center; gap: 20px;">
+          <span style="font-family: var(--font-sans); font-size: 13px; font-weight: 600; color: var(--text-primary); min-width: 60px; text-align: right;">${exp.amount}</span>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-approve" onclick="approveRequest('${exp.id}')">APPROVE</button>
+            <button class="btn-reject" onclick="rejectApproval('${exp.id}')">REJECT</button>
+          </div>
         </div>
-        <div class="approval-detail-row">
-          <span class="approval-label">Details</span>
-          <span class="approval-value">${appr.details}</span>
+      `;
+      expensesContainer.appendChild(row);
+    });
+    if (expensesContainer.lastElementChild) {
+      expensesContainer.lastElementChild.style.borderBottom = "none";
+    }
+  }
+
+  // Render leaves
+  if (leavesContainer) {
+    visibleLeaves.forEach(lv => {
+      let badgeBg = "rgba(59, 130, 246, 0.15)";
+      let badgeColor = "#60A5FA";
+      let badgeBorder = "rgba(59, 130, 246, 0.3)";
+      
+      if (lv.leaveType === "CASUAL") {
+        badgeBg = "rgba(6, 182, 212, 0.15)";
+        badgeColor = "#22D3EE";
+        badgeBorder = "rgba(6, 182, 212, 0.3)";
+      } else if (lv.leaveType === "EARNED") {
+        badgeBg = "rgba(99, 102, 241, 0.15)";
+        badgeColor = "#818CF8";
+        badgeBorder = "rgba(99, 102, 241, 0.3)";
+      }
+
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.justifyContent = "space-between";
+      row.style.alignItems = "center";
+      row.style.padding = "12px 0";
+      row.style.borderBottom = "0.5px solid rgba(255, 255, 255, 0.06)";
+      
+      row.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <span class="badge" style="background-color: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 2px; text-transform: uppercase; margin-left: 0; min-width: 60px; text-align: center;">${lv.leaveType}</span>
+          <span style="font-size: 13px; color: var(--text-primary); font-weight: 500; min-width: 100px;">${lv.employeeName}</span>
+          <span style="font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);">${lv.dates}</span>
+          <span style="font-size: 12px; color: var(--text-disabled); font-style: italic; margin-left: 8px;">"${lv.reason}"</span>
         </div>
-        <div class="approval-detail-row">
-          <span class="approval-label">Amount</span>
-          <span class="approval-value" style="font-weight:600; color:var(--text-primary);">${appr.amount}</span>
+        <div style="display: flex; align-items: center; gap: 20px;">
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-approve" onclick="approveRequest('${lv.id}')">APPROVE</button>
+            <button class="btn-reject" onclick="rejectApproval('${lv.id}')">REJECT</button>
+          </div>
         </div>
-        <div class="approval-detail-row">
-          <span class="approval-label">Date Submitted</span>
-          <span class="approval-value">${appr.date}</span>
+      `;
+      leavesContainer.appendChild(row);
+    });
+    if (leavesContainer.lastElementChild) {
+      leavesContainer.lastElementChild.style.borderBottom = "none";
+    }
+  }
+
+  // Render appraisals
+  if (appraisalsContainer) {
+    visibleAppraisals.forEach(apr => {
+      const badgeBg = "rgba(245, 158, 11, 0.15)";
+      const badgeColor = "var(--warning)";
+      const badgeBorder = "rgba(245, 158, 11, 0.3)";
+
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.justifyContent = "space-between";
+      row.style.alignItems = "center";
+      row.style.padding = "12px 0";
+      row.style.borderBottom = "0.5px solid rgba(255, 255, 255, 0.06)";
+      
+      row.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <span class="badge" style="background-color: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 2px; text-transform: uppercase; margin-left: 0; min-width: 60px; text-align: center;">CALIBRATE</span>
+          <span style="font-size: 13px; color: var(--text-primary); font-weight: 500; min-width: 100px;">${apr.employeeName}</span>
+          <span style="font-size: 12px; color: var(--text-secondary);">
+            ${apr.delta} 
+            <span style="color: var(--success); font-weight: 600; margin-left: 8px;">${apr.percentage}</span>
+          </span>
         </div>
-      </div>
-      <div class="approval-card-actions">
-        <button class="btn btn-secondary btn-full" onclick="rejectApproval('${appr.id}')">Reject</button>
-        <button class="btn btn-primary btn-full" onclick="approveRequest('${appr.id}')">Approve</button>
-      </div>
-    `;
-    approvalsContainer.appendChild(card);
-  });
+        <div style="display: flex; align-items: center; gap: 20px;">
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-approve" onclick="approveRequest('${apr.id}')">APPROVE</button>
+            <button class="btn-reject" onclick="rejectApproval('${apr.id}')">REJECT</button>
+          </div>
+        </div>
+      `;
+      appraisalsContainer.appendChild(row);
+    });
+    if (appraisalsContainer.lastElementChild) {
+      appraisalsContainer.lastElementChild.style.borderBottom = "none";
+    }
+  }
 }
 
 function approveRequest(id) {
@@ -1289,34 +1591,43 @@ function approveRequest(id) {
   if (!item) return;
 
   if (item.type === "Leave Request") {
-    const matchingLeave = leaveRequests.find(l => l.employeeName === item.employeeName && l.status === "Pending");
+    const matchingLeave = leaveRequests.find(l => l.id === id || (l.employeeName === item.employeeName && l.status === "Pending"));
     if (matchingLeave) {
       approveLeave(matchingLeave.id);
     }
-  } else if (item.type === "Reimbursement") {
-    const matchingExp = activeExpenses.find(e => e.employeeName === item.employeeName && e.status === "Pending");
+  } else if (item.type === "Expense Claim" || item.type === "Reimbursement") {
+    const matchingExp = activeExpenses.find(e => e.id === id || (e.employeeName === item.employeeName && e.status === "Pending"));
     if (matchingExp) {
       matchingExp.status = "Approved";
       renderFinanceTable();
       recalculateDashboardStats();
     }
-  } else if (item.type === "Employee Onboarding") {
-    const matchingEmp = employeesList.find(e => e.name === item.employeeName && e.status === "Onboarding");
+  } else if (item.type === "Appraisal Calibration") {
+    const matchingEmp = employeesList.find(e => e.name === item.employeeName);
     if (matchingEmp) {
-      matchingEmp.status = "Active";
+      matchingEmp.ratingStatus = "Calibrated";
+      if (item.delta) {
+        const parts = item.delta.split(" ➔ ");
+        if (parts.length > 1) {
+          matchingEmp.role = parts[1];
+        }
+      }
+      renderAppraisalsTable();
       renderEmployeesTable();
-      recalculateDashboardStats();
     }
-  } else if (item.type === "Vendor Payout") {
-    showToast(`Disbursed ₹1,20,000 payload to Hetzner Cloud billing node via Tide API rails.`, "success");
-    const baseline = parseInt(document.getElementById("stat-spend").innerText.replace(/[^0-9]/g, ""));
-    document.getElementById("stat-spend").innerText = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(baseline + 120000);
-  } else if (item.type === "Salary Revision") {
-    showToast(`Salary baseline revision approved for ${item.employeeName}. Changes synced to payroll cycle register.`, "success");
   }
 
   approvalQueue = approvalQueue.filter(a => a.id !== id);
   renderApprovalQueue();
+  recalculateDashboardStats();
+  
+  // Log SOC2 audit trail
+  generateAuditLog(
+    personaLabel(activePersona),
+    `Approved ${item.type} for ${item.employeeName}`,
+    `ID: ${item.id} | Status -> Approved`
+  );
+
   showToast(`Approved ${item.type} for ${item.employeeName}.`, "success");
 }
 
@@ -1325,21 +1636,37 @@ function rejectApproval(id) {
   if (!item) return;
 
   if (item.type === "Leave Request") {
-    const matchingLeave = leaveRequests.find(l => l.employeeName === item.employeeName && l.status === "Pending");
+    const matchingLeave = leaveRequests.find(l => l.id === id || (l.employeeName === item.employeeName && l.status === "Pending"));
     if (matchingLeave) {
       rejectLeave(matchingLeave.id);
     }
-  } else if (item.type === "Reimbursement") {
-    const matchingExp = activeExpenses.find(e => e.employeeName === item.employeeName && e.status === "Pending");
+  } else if (item.type === "Expense Claim" || item.type === "Reimbursement") {
+    const matchingExp = activeExpenses.find(e => e.id === id || (e.employeeName === item.employeeName && e.status === "Pending"));
     if (matchingExp) {
       matchingExp.status = "Rejected";
       renderFinanceTable();
       recalculateDashboardStats();
     }
+  } else if (item.type === "Appraisal Calibration") {
+    const matchingEmp = employeesList.find(e => e.name === item.employeeName);
+    if (matchingEmp) {
+      matchingEmp.ratingStatus = "Manager Review";
+      renderAppraisalsTable();
+      renderEmployeesTable();
+    }
   }
 
   approvalQueue = approvalQueue.filter(a => a.id !== id);
   renderApprovalQueue();
+  recalculateDashboardStats();
+
+  // Log SOC2 audit trail
+  generateAuditLog(
+    personaLabel(activePersona),
+    `Rejected ${item.type} for ${item.employeeName}`,
+    `ID: ${item.id} | Status -> Rejected`
+  );
+
   showToast(`Rejected and returned ${item.type} for ${item.employeeName}.`, "danger");
 }
 
@@ -2999,7 +3326,7 @@ function changePersona(val) {
         switchView('dashboard');
       }
     } else if (val === 'director' || val === 'manager') {
-      if (currentActiveView && (currentActiveView.id === 'cfo-view' || currentActiveView.id === 'policy-view' || currentActiveView.id === 'compliance-view' || currentActiveView.id === 'approvals-view')) {
+      if (currentActiveView && (currentActiveView.id === 'cfo-view' || currentActiveView.id === 'policy-view' || currentActiveView.id === 'compliance-view')) {
         switchView('dashboard');
       }
     }
@@ -3008,8 +3335,8 @@ function changePersona(val) {
   // Sidebar link visibility configurations
   const hiddenButtonsMap = {
     hr: ['btn-cfo', 'btn-policy'],
-    director: ['btn-cfo', 'btn-policy', 'btn-compliance', 'btn-approvals'],
-    manager: ['btn-cfo', 'btn-policy', 'btn-compliance', 'btn-approvals']
+    director: ['btn-cfo', 'btn-policy', 'btn-compliance'],
+    manager: ['btn-cfo', 'btn-policy', 'btn-compliance']
   };
 
   document.querySelectorAll(".nav-item").forEach(item => {

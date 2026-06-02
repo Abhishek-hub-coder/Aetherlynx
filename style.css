@@ -2682,7 +2682,43 @@ body.light-mode #hierarchy-tree-root strong {
 body.light-mode #hierarchy-tree-root span {
   color: #475569 !important;
 }
+/* ==========================================================================
+   Outlined Approvals Inbox Actions
+   ========================================================================== */
+.btn-approve {
+  border: 1px solid var(--success);
+  color: var(--success);
+  background: transparent;
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-approve:hover {
+  background-color: rgba(16, 185, 129, 0.1);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.15);
+}
+.btn-approve:active {
+  background-color: rgba(16, 185, 129, 0.2);
+}
 
-
-
-
+.btn-reject {
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  background: transparent;
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-reject:hover {
+  background-color: rgba(239, 68, 68, 0.1);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.15);
+}
+.btn-reject:active {
+  background-color: rgba(239, 68, 68, 0.2);
+}

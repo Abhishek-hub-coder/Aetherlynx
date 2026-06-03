@@ -13,6 +13,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- Main Stylesheet -->
   <link rel="stylesheet" href="style.css">
+  <!-- Tesseract.js Client-Side OCR Engine -->
+  <script src="https://unpkg.com/tesseract.js@v2.1.0/dist/tesseract.min.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -149,7 +151,7 @@
       <section class="view-panel active" id="dashboard-view">
         <div class="view-header">
           <div>
-            <h1 class="view-title" style="font-family:'Inter', sans-serif; font-weight:700; letter-spacing:-0.02em;">AetherLynx OS Cockpit</h1>
+            <h1 class="view-title" style="font-family:var(--font-sans); font-weight:700; letter-spacing:-0.02em;">AetherLynx OS Cockpit</h1>
             <span class="timestamp-label" style="color:var(--text-secondary);">AUTONOMOUS GOVERNANCE & COMPANY TWIN SYNCED</span>
           </div>
           <div class="header-actions">
@@ -734,7 +736,7 @@
           </div>
         </div>
 
-        <div class="dashboard-analytics-grid">
+        <div class="dashboard-analytics-grid" style="grid-template-columns: 1.4fr 1fr 1.1fr;">
           <!-- Spend trajectories (SARIMAX Forecast) -->
           <div class="card analytics-card">
             <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -745,7 +747,7 @@
               <span class="freshness-tag" id="cfo-spend-freshness">Data fresh: 2m ago • Source: Tide Bank API Gateway • SLA Sync: 99.9%</span>
             </div>
             <div class="chart-container">
-              <svg class="spend-svg-chart" viewBox="0 0 500 200" preserveAspectRatio="none">
+              <svg class="spend-svg-chart" id="cfo-spend-chart" viewBox="0 0 500 200" preserveAspectRatio="none">
                 <line x1="40" y1="20" x2="480" y2="20" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
                 <line x1="40" y1="70" x2="480" y2="70" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
                 <line x1="40" y1="120" x2="480" y2="120" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
@@ -759,11 +761,11 @@
                 <!-- Historical Line -->
                 <path d="M 40 140 L 128 115 L 216 130 L 304 90" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" />
                 <!-- Forecast Line (Dashed) -->
-                <path d="M 304 90 L 392 75 L 480 60" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-dasharray="4,4" stroke-linecap="round" />
+                <path id="cfo-forecast-line" d="M 304 90 L 392 75 L 480 60" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-dasharray="4,4" stroke-linecap="round" />
                 <!-- Upper Bound (Dashed) -->
-                <path d="M 304 90 L 392 65 L 480 45" fill="none" stroke="#10B981" stroke-width="1" stroke-dasharray="2,2" />
+                <path id="cfo-upper-bound" d="M 304 90 L 392 65 L 480 45" fill="none" stroke="#10B981" stroke-width="1" stroke-dasharray="2,2" />
                 <!-- Lower Bound (Dashed) -->
-                <path d="M 304 90 L 392 85 L 480 75" fill="none" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,2" />
+                <path id="cfo-lower-bound" d="M 304 90 L 392 85 L 480 75" fill="none" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,2" />
                 
                 <text x="40" y="192" fill="#475569" font-size="11" text-anchor="middle">Mar</text>
                 <text x="128" y="192" fill="#475569" font-size="11" text-anchor="middle">Apr</text>
@@ -806,6 +808,27 @@
                   <button class="btn btn-secondary btn-dense" onclick="applyVarianceAction('sales-meals')">Enforce Secondary Audit</button>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- CFO AI Forecasting Chatbot Sidebar -->
+          <div class="card analytics-card" style="display:flex; flex-direction:column; justify-content:space-between; height: 100%; padding: var(--spacing-16);">
+            <div style="display:flex; flex-direction:column; gap: 8px;">
+              <div class="card-header" style="padding-bottom: 8px; border-bottom: var(--border-divider);">
+                <span class="section-label" style="color: var(--success);">CFO FORECASTING COPILOT</span>
+              </div>
+              <!-- Chat messages container -->
+              <div id="cfo-chat-messages" style="overflow-y: auto; font-size: 11px; display: flex; flex-direction: column; gap: 8px; max-height: 180px; min-height: 140px; padding-right: 4px;">
+                <div style="color: var(--text-secondary); line-height: 1.4;">
+                  <span style="color: var(--success); font-weight: 600;">System:</span> Ask me forecasting questions! For example:
+                  <br><em>"What happens to our runway if we hire 4 developers in London and cut Marketing spend by 10%?"</em>
+                </div>
+              </div>
+            </div>
+            <!-- Chat input -->
+            <div style="display: flex; gap: 6px; border-top: var(--border-divider); padding-top: 8px; margin-top: 8px;">
+              <input type="text" id="cfo-chat-input" placeholder="Ask the forecasting AI..." onkeydown="handleCfoChatKey(event)" style="flex-grow:1; background:rgba(0,0,0,0.2); border:var(--border-card); border-radius:4px; padding:6px 10px; font-size:11px; color:var(--text-primary);" />
+              <button class="btn btn-primary btn-dense" onclick="sendCfoChatMessage()" style="padding: 2px 10px;">Send</button>
             </div>
           </div>
         </div>
@@ -1458,13 +1481,22 @@
         <div class="ledger-tab-panel" id="panel-ledger-claims" style="display:none;">
           <div class="finance-workspace">
             <div class="card finance-list-card" style="border-top:none; border-radius:0 0 4px 4px;">
-              <div class="table-header-filters" style="border-bottom:var(--border-divider); padding:8px 16px;">
-                <span class="section-label">REIMBURSEMENT CLAIMS LEDGER</span>
-                <div class="filter-pills">
-                  <button class="filter-pill active" onclick="filterFinanceTable('all')" id="claims-filter-all" tabindex="0">All</button>
-                  <button class="filter-pill" onclick="filterFinanceTable('Pending')" id="claims-filter-pending" tabindex="0">Pending</button>
-                  <button class="filter-pill" onclick="filterFinanceTable('Approved')" id="claims-filter-approved" tabindex="0">Approved</button>
-                  <button class="filter-pill" onclick="filterFinanceTable('Paid')" id="claims-filter-paid" tabindex="0">Paid</button>
+              <div class="table-header-filters" style="border-bottom:var(--border-divider); padding:8px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div style="display:flex; align-items:center; gap:16px;">
+                  <span class="section-label">REIMBURSEMENT CLAIMS LEDGER</span>
+                  <div class="filter-pills">
+                    <button class="filter-pill active" onclick="filterFinanceTable('all')" id="claims-filter-all" tabindex="0">All</button>
+                    <button class="filter-pill" onclick="filterFinanceTable('Pending')" id="claims-filter-pending" tabindex="0">Pending</button>
+                    <button class="filter-pill" onclick="filterFinanceTable('Approved')" id="claims-filter-approved" tabindex="0">Approved</button>
+                    <button class="filter-pill" onclick="filterFinanceTable('Paid')" id="claims-filter-paid" tabindex="0">Paid</button>
+                  </div>
+                </div>
+                <div>
+                  <button class="btn btn-secondary btn-dense" onclick="document.getElementById('ledger-receipt-file-input').click()" style="display:flex; align-items:center; gap:6px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline></svg>
+                    <span>Upload Receipt (OCR)</span>
+                  </button>
+                  <input type="file" id="ledger-receipt-file-input" accept="image/*" style="display:none;" onchange="handleLedgerReceiptUpload(event)" />
                 </div>
               </div>
               <div class="table-wrapper">
@@ -1623,6 +1655,42 @@
         </div>
 
         <div class="policy-layout" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: var(--spacing-16);">
+          <!-- AI Policy Drafter Card -->
+          <div class="card AI-policy-drafter-card" style="grid-column: span 2; padding: 16px; display: flex; flex-direction: column; gap: 12px; background-color: var(--bg-l2);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: var(--border-divider); padding-bottom: 8px;">
+              <span class="section-label" style="color: var(--success);">AI POLICY DRAFTER (COMPLIANCE COGNITIVE ENGINE)</span>
+              <span class="timestamp-label" style="font-family: var(--font-mono); font-size: 9px; letter-spacing: 0;">Grounded on Indian Labor Code & SOC2 Framework</span>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px;">
+                <label style="font-size: 11px; color: var(--text-secondary);">Select Objective Template</label>
+                <select id="drafter-preset" class="selector-dropdown" style="width: 100%; height: 32px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.08); color: var(--text-primary); border-radius: 4px; padding: 4px 8px;">
+                  <option value="travel">Spend limits: Engineering Travel Policy under India Tax Laws</option>
+                  <option value="overtime">Labor compliance: Overtime allowances & threshold limits</option>
+                  <option value="saas">SaaS limits: Software provisioning & billing thresholds (SOC2 Sec. 4)</option>
+                  <option value="meals">Client meals limit: Sales & Marketing entertaining thresholds</option>
+                </select>
+              </div>
+              <div style="flex: 2; min-width: 300px; display: flex; flex-direction: column; gap: 4px;">
+                <label style="font-size: 11px; color: var(--text-secondary);">Custom Guidelines (Optional)</label>
+                <input type="text" id="drafter-custom-prompt" placeholder="Or provide custom specs (e.g. limit meals to Rs 2000 for sales reps)..." style="width:100%; height:32px; background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.08); color:var(--text-primary); border-radius:4px; padding:4px 8px;" />
+              </div>
+              <button class="btn btn-primary" onclick="generateAiDraftPolicy()" style="height: 32px; padding: 0 16px;">Generate Draft Policy</button>
+            </div>
+            
+            <div id="drafter-preview-box" style="display: none; background: rgba(0,0,0,0.15); border: var(--border-card); border-radius: 4px; padding: 12px; margin-top: 8px; flex-direction: column; gap: 10px;">
+              <div style="font-size: 12px; font-weight: 600; color: var(--text-primary); border-bottom: 0.5px solid rgba(255,255,255,0.06); padding-bottom: 6px; display: flex; justify-content: space-between;">
+                <span>DRAFT POLICY DETAILS</span>
+                <span id="drafter-status-tag" style="color: var(--success); font-family: var(--font-mono); font-size: 10px;">GENERATED (98.6% CONFIDENCE)</span>
+              </div>
+              <div id="drafter-preview-text" style="font-family: var(--font-mono), monospace; font-size: 11px; color: var(--text-secondary); line-height: 1.4; white-space: pre-wrap; max-height: 120px; overflow-y: auto;"></div>
+              <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button class="btn btn-secondary btn-dense" onclick="cancelDraftPolicy()">Dismiss</button>
+                <button class="btn btn-primary btn-dense" onclick="importDraftPolicy()">Auto-Import parameters to Creator</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Policy Form -->
           <div class="card policy-editor-card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px; background-color: var(--bg-l2);">
             <span class="section-label">NEW POLICY RULE CREATOR</span>
@@ -1696,7 +1764,7 @@
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
           </div>
-          <h2 style="font-family: 'Inter', sans-serif; font-weight: 600; font-size: 18px; color: #F8FAFC; margin-bottom: 8px;">Access Denied (SOC2 Entitlement Violation)</h2>
+          <h2 style="font-family: var(--font-sans); font-weight: 600; font-size: 18px; color: #F8FAFC; margin-bottom: 8px;">Access Denied (SOC2 Entitlement Violation)</h2>
           <span class="section-label" style="color: var(--danger); letter-spacing: 0.08em; font-size: 10px;">SECURE DATA SURFACE BOUNDARY LOCKOUT</span>
           <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin: 16px 0 24px;">
             Your current active actor persona profile (<strong id="unauthorized-persona-name">Aditya Verma (Account Manager)</strong>) does not hold the required policy permissions to access this administrative deck or view restricted field entries.
@@ -2273,45 +2341,91 @@
   </div>
 
   <!-- Enterprise Login Overlay -->
-  <div id="login-overlay" class="login-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #0A0D12; z-index: 9999; align-items: center; justify-content: center; font-family: var(--font-sans);">
-    <div class="login-card" style="background: #111622; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 40px; width: 100%; max-width: 440px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); text-align: left;">
-      <div class="login-logo-container" style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
-        <svg width="36" height="36" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M22 55 C22 30, 78 30, 78 45" stroke="#d4af37" stroke-width="3" stroke-linecap="round" fill="none" />
-          <path d="M12 57 C15 57, 25 62, 35 64 C31 66, 26 68, 20 70 C26 68, 34 66, 40 64 C36 68, 30 72, 24 76 C31 72, 39 68, 44 64 C40 70, 34 76, 27 82 C34 76, 43 70, 48 64 C45 71, 38 78, 30 86 C38 78, 47 70, 52 62 C55 58, 58 50, 61 42 C62 38, 64 35, 66 27 C67 24, 69 21, 71 23 C73 25, 74 29, 74 34 C73 41, 69 49, 64 57 C59 64, 52 71, 44 78 C52 72, 60 65, 66 56 C70 47, 73 37, 72 27 C71 23, 69 20, 66 17 C61 14, 55 17, 50 22 C40 31, 28 38, 12 43 Z" fill="#0ea5e9" />
-        </svg>
-        <span class="login-brand-name" style="font-size: 24px; font-weight: 700; color: var(--text-primary);">AetherLynx</span>
+  <div id="login-overlay" class="login-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; font-family: var(--font-sans); background: #FFFFFF;">
+    <div class="login-split-container" style="display: flex; width: 100%; height: 100%;">
+      <!-- Left Pane: Elegant Marketing & Value Prop -->
+      <div class="login-left-pane" style="flex: 1; background: #FCFCFB; border-right: 1px solid #EAEAEA; display: flex; flex-direction: column; justify-content: space-between; padding: 60px 80px; box-sizing: border-box;">
+        <div class="login-left-header">
+          <div style="font-family: 'Times New Roman', serif; font-size: 20px; font-weight: 500; letter-spacing: 0.3em; color: #111111; text-transform: uppercase; margin-bottom: 4px;">AetherLynx</div>
+          <div style="font-size: 12px; color: #666666; font-family: var(--font-sans);">Enterprise Operating System · v1.0</div>
+        </div>
+        
+        <div class="login-left-body" style="max-width: 460px; margin-top: auto; margin-bottom: auto; display: flex; flex-direction: column; gap: 24px;">
+          <h1 style="font-family: 'Times New Roman', serif; font-size: 40px; font-weight: 400; line-height: 1.2; color: #111111; margin: 0;">The operating system for modern businesses.</h1>
+          <p style="font-family: 'Times New Roman', serif; font-size: 15px; line-height: 1.6; color: #4B5563; margin: 0;">Payroll, compliance, attendance, and intelligence — unified into a single cockpit for executives and operators.</p>
+          <div style="font-family: 'Times New Roman', serif; font-size: 11px; letter-spacing: 0.15em; color: #9CA3AF; text-transform: uppercase; margin-top: 20px;">Trusted by India's growing enterprises</div>
+        </div>
+        
+        <div class="login-left-footer" style="font-size: 12px; color: #9CA3AF;">
+          © 2026 AetherLynx Systems Pvt. Ltd.
+        </div>
       </div>
-      <h2 style="font-size: 20px; font-weight: 600; margin-bottom: 8px; color: var(--text-primary);">Enterprise Operating System</h2>
-      <p class="login-subtitle" style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 24px;">Enter corporate credentials or select a test persona to access the intelligence control center.</p>
       
-      <form id="login-form" onsubmit="handleLoginSubmit(event)" style="display: flex; flex-direction: column; gap: 16px;">
-        <div class="login-form-group">
-          <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Corporate Email</label>
-          <input type="email" id="login-email" required placeholder="name@company.com" style="width: 100%; height: 38px; background: #192030; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 4px; color: var(--text-primary); padding: 0 12px; font-family: var(--font-sans);" />
-        </div>
-        <div class="login-form-group">
-          <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Password</label>
-          <input type="password" id="login-password" required placeholder="••••••••" style="width: 100%; height: 38px; background: #192030; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 4px; color: var(--text-primary); padding: 0 12px; font-family: var(--font-sans);" />
-          <span style="font-size: 10px; color: var(--text-disabled); margin-top: 4px; display: block;">Hint: Any password of length 4+ is accepted (e.g. `aether`)</span>
-        </div>
-        <div class="login-form-group">
-          <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Test Persona Profile</label>
-          <select id="login-role-select" class="selector-dropdown" style="width: 100%; height: 38px; background: #192030; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; color: var(--text-primary); font-family: var(--font-sans); padding: 0 8px;">
-            <option value="superadmin">Siddharth A. (Super Admin - All Access)</option>
-            <option value="hr">Amit Kumar (HR Admin - Masked Salaries)</option>
-            <option value="director">Priya Patel (Engineering Director - Restricted to Eng)</option>
-            <option value="manager">Neha Gupta (Marketing Manager - Reports Only)</option>
-            <option value="employee">Aditya Verma (Employee - Personal Stats Only)</option>
-          </select>
+      <!-- Right Pane: Sign In Form -->
+      <div class="login-right-pane" style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; background: #FFFFFF; box-sizing: border-box; position: relative;">
+        <div class="login-right-form-container" style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 24px;">
+          <div class="login-right-header">
+            <h2 style="font-family: 'Times New Roman', serif; font-size: 32px; font-weight: 500; color: #111111; margin: 0 0 6px 0;">Welcome back</h2>
+            <p style="font-size: 13px; color: #666666; margin: 0;">Sign in to access your workspace.</p>
+          </div>
+          
+          <form id="login-form" onsubmit="handleLoginSubmit(event)" style="display: flex; flex-direction: column; gap: 16px; width: 100%;">
+            <!-- Hidden role select for backwards compatibility -->
+            <select id="login-role-select" style="display: none;">
+              <option value="superadmin" selected>Siddharth A.</option>
+              <option value="hr">Amit Kumar</option>
+              <option value="director">Priya Patel</option>
+              <option value="manager">Neha Gupta</option>
+              <option value="employee">Aditya Verma</option>
+            </select>
+            
+            <div class="login-form-group" style="display: flex; flex-direction: column; gap: 6px;">
+              <label style="font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #666666; text-transform: uppercase;">Email</label>
+              <input type="email" id="login-email" required placeholder="name@company.com" style="width: 100%; height: 40px; background: #FFFFFF; border: 1px solid #D1D5DB; border-radius: 4px; color: #111111; padding: 0 12px; font-size: 14px; box-sizing: border-box; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#111111'" onblur="this.style.borderColor='#D1D5DB'" />
+            </div>
+            
+            <div class="login-form-group" style="display: flex; flex-direction: column; gap: 6px; position: relative;">
+              <label style="font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #666666; text-transform: uppercase;">Password</label>
+              <input type="password" id="login-password" required placeholder="••••••••" style="width: 100%; height: 40px; background: #FFFFFF; border: 1px solid #D1D5DB; border-radius: 4px; color: #111111; padding: 0 12px; font-size: 14px; box-sizing: border-box; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#111111'" onblur="this.style.borderColor='#D1D5DB'" />
+            </div>
+            
+            <div class="login-error-msg" id="login-error" style="color: #DF1C1C; font-size: 12px; display: none;">
+              Authentication failed. Please verify credentials.
+            </div>
+            
+            <button type="submit" class="login-submit-btn" style="width: 100%; height: 40px; background: #111111; color: #FFFFFF; border: none; border-radius: 4px; font-family: 'Times New Roman', serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='#222222'" onmouseout="this.style.background='#111111'">Sign in</button>
+          </form>
+          
+          <div style="display: flex; align-items: center; justify-content: center; width: 100%; position: relative; margin: 8px 0;">
+            <div style="width: 100%; height: 1px; background: #E5E7EB; position: absolute; z-index: 1;"></div>
+            <span style="font-size: 11px; color: #9CA3AF; background: #FFFFFF; padding: 0 10px; position: relative; z-index: 2; font-family: var(--font-sans);">OR</span>
+          </div>
+          
+          <button type="button" class="google-signin-btn" onclick="simulateGoogleLogin()" style="width: 100%; height: 40px; background: #FFFFFF; border: 1px solid #D1D5DB; border-radius: 4px; color: #374151; font-family: 'Times New Roman', serif; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; transition: background 0.2s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#FFFFFF'">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.87-2.6-2.87-4.53-6.03-4.53c-1.48 0-2.73.4-3.71 1.06l3.57 2.77c.87-.26 1.74-.26 2.6 0z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+            </svg>
+            Continue with Google
+          </button>
+          
+          <div style="font-size: 13px; text-align: center; color: #4B5563; margin-top: 8px;">
+            New to AetherLynx? <a href="#" onclick="showRequestAccessToast(event)" style="color: #111111; text-decoration: underline; font-weight: 500;">Request access</a>
+          </div>
         </div>
         
-        <div class="login-error-msg" id="login-error" style="color: #ff6b6b; font-size: 12px; display: none;">
-          Authentication failed. Please check credentials.
+        <!-- Elegant Persona Quick Info Panel (Floating helper) -->
+        <div id="login-persona-helper" style="position: absolute; bottom: 20px; font-size: 11px; color: #9CA3AF; width: 100%; max-width: 420px; text-align: center; line-height: 1.5; padding: 0 20px; box-sizing: border-box;">
+          <span style="color: #4B5563; font-weight: 600;">Simulation Accounts (Password is "aether"):</span><br>
+          Admin: <span style="font-family: monospace; color: #6B7280; cursor: pointer;" onclick="prefillLogin('siddharth@aetherlynx.com')">siddharth@aetherlynx.com</span> | 
+          HR: <span style="font-family: monospace; color: #6B7280; cursor: pointer;" onclick="prefillLogin('amit@aetherlynx.com')">amit@aetherlynx.com</span> | <br>
+          Director: <span style="font-family: monospace; color: #6B7280; cursor: pointer;" onclick="prefillLogin('priya@aetherlynx.com')">priya@aetherlynx.com</span> | 
+          Manager: <span style="font-family: monospace; color: #6B7280; cursor: pointer;" onclick="prefillLogin('neha@aetherlynx.com')">neha@aetherlynx.com</span> | <br>
+          Employee: <span style="font-family: monospace; color: #6B7280; cursor: pointer;" onclick="prefillLogin('aditya@aetherlynx.com')">aditya@aetherlynx.com</span>
         </div>
-        
-        <button type="submit" class="login-submit-btn" style="width: 100%; height: 42px; background: #0ea5e9; color: #ffffff; border: none; border-radius: 4px; font-weight: 600; font-size: 14px; cursor: pointer; margin-top: 8px;">Authorize & Launch</button>
-      </form>
+      </div>
     </div>
   </div>
 

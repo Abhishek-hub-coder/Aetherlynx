@@ -41,7 +41,7 @@
   /* Components dimensions */
   --sidebar-width: 220px;
   --header-height: 56px;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: 'Times New Roman', Times, Baskerville, Georgia, serif;
   --font-mono: 'IBM Plex Mono', 'Fira Code', 'Courier New', Courier, monospace;
 }
 
@@ -2615,32 +2615,26 @@ body.light-mode #twin-svg-canvas {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: #0A0D12;
+  background: #FFFFFF;
   z-index: 9999;
   display: flex;
-  align-items: center;
-  justify-content: center;
 }
-body.light-mode .login-overlay {
-  background: #f4f5f6;
-}
-body.light-mode .login-card {
-  background: #ffffff !important;
-  border-color: rgba(0,0,0,0.1) !important;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.08) !important;
-}
-body.light-mode .login-card h2,
-body.light-mode .login-brand-name {
-  color: #0A0D12 !important;
-}
-body.light-mode .login-form-group label {
-  color: #475569 !important;
-}
-body.light-mode .login-form-group input,
-body.light-mode #login-role-select {
-  background: #ffffff !important;
-  border: 1px solid rgba(0,0,0,0.2) !important;
-  color: #0A0D12 !important;
+
+@media (max-width: 900px) {
+  .login-left-pane {
+    display: none !important;
+  }
+  .login-right-pane {
+    flex: 1 0 100% !important;
+    width: 100vw !important;
+    padding: 24px !important;
+  }
+  #login-persona-helper {
+    position: relative !important;
+    bottom: auto !important;
+    margin-top: 32px !important;
+    padding: 0 !important;
+  }
 }
 
 /* ==========================================================================

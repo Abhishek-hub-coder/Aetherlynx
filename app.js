@@ -850,6 +850,17 @@ window.addEventListener("DOMContentLoaded", () => {
   // Initialize theme toggle
   initThemeToggle();
 
+  // Initialize login email listener for persona sync
+  const loginEmailEl = document.getElementById("login-email");
+  if (loginEmailEl) {
+    loginEmailEl.addEventListener("input", (e) => {
+      const email = e.target.value;
+      const role = emailToRole(email);
+      const selectEl = document.getElementById("login-role-select");
+      if (selectEl) selectEl.value = role;
+    });
+  }
+
   // Check login session status
   const isLoggedIn = localStorage.getItem("aetherlynx_logged_in") === "true";
   const loginOverlay = document.getElementById("login-overlay");
@@ -5338,4 +5349,799 @@ document.addEventListener("DOMContentLoaded", () => {
     renderRewardsLedger();
   }, 100);
 });
+
+// --- CFO Forecasting Copilot Chatbot ---
+let cfoForecastHiresCount = 0;
+let cfoForecastMarketingCutPct = 0;
+
+function handleCfoChatKey(e) {
+  if (e.key === "Enter") {
+    sendCfoChatMessage();
+  }
+}
+
+function sendCfoChatMessage() {
+  const inputEl = document.getElementById("cfo-chat-input");
+  if (!inputEl) return;
+  const val = inputEl.value.trim();
+  if (!val) return;
+
+  inputEl.value = "";
+
+  const chatContainer = document.getElementById("cfo-chat-messages");
+  
+  // Append user message
+  const userMsg = document.createElement("div");
+  userMsg.style.textAlign = "right";
+  userMsg.style.marginBottom = "8px";
+  userMsg.innerHTML = `<span style="color: var(--accent); font-weight:600;">You:</span> ${val}`;
+  chatContainer.appendChild(userMsg);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+
+  // Append thinking indicator
+  const thinkingMsg = document.createElement("div");
+  thinkingMsg.innerHTML = `<span style="color: var(--success); font-weight:600;">Copilot:</span> <em>Analyzing budget models...</em>`;
+  chatContainer.appendChild(thinkingMsg);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+
+  // Process inputs after a short delay
+  setTimeout(() => {
+    thinkingMsg.remove();
+
+    // Basic Parsing
+    const valUpper = val.toUpperCase();
+    let parsedHires = 0;
+    let parsedCut = 0;
+
+    if (valUpper.includes("RESET") || valUpper.includes("CLEAR")) {
+      cfoForecastHiresCount = 0;
+      cfoForecastMarketingCutPct = 0;
+    } else {
+      const hireMatch = valUpper.match(/(?:HIRE|ADD)\s+(?:[^0-9]*?)(\d+)/);
+      if (hireMatch) {
+        parsedHires = parseInt(hireMatch[1]);
+        cfoForecastHiresCount += parsedHires;
+      }
+
+      const cutMatch = valUpper.match(/(?:CUT|REDUCE|DECREASE|LOWER|SAVINGS)\s+[^%]*?(\d+)\s*%/);
+      if (cutMatch) {
+        parsedCut = parseInt(cutMatch[1]);
+        cfoForecastMarketingCutPct = Math.min(100, cfoForecastMarketingCutPct + parsedCut);
+      } else {
+        const hasCutWord = /(?:CUT|REDUCE|DECREASE|LOWER|SAVING|SLASH)/.test(valUpper);
+        const pctMatch = valUpper.match(/(\d+)\s*%/);
+        if (hasCutWord && pctMatch) {
+          parsedCut = parseInt(pctMatch[1]);
+          cfoForecastMarketingCutPct = Math.min(100, cfoForecastMarketingCutPct + parsedCut);
+        }
+      }
+    }
+
+    // Default calculations
+    const baseBurn = 480000; // ₹4.8L
+    const devCost = 120000;  // ₹1.2L per developer
+    const marketingBudget = 300000; // ₹3L total marketing budget
+
+    const addedCost = parsedHires * devCost;
+    const reducedCost = (parsedCut / 100) * marketingBudget;
+    
+    // New totals
+    const currentBurn = baseBurn + (cfoForecastHiresCount * devCost) - ((cfoForecastMarketingCutPct / 100) * marketingBudget);
+    const clampedBurn = Math.max(50000, currentBurn);
+    const liquidReserves = 14500000; // ₹1.45 Cr
+    const newRunway = liquidReserves / clampedBurn;
+
+    // Update KPI UI
+    const runwayVal = document.querySelector("#cfo-view .kpi-card:nth-child(1) .kpi-value");
+    if (runwayVal) {
+      runwayVal.innerText = `${newRunway.toFixed(1)} Months`;
+    }
+    const runwayProgress = document.querySelector("#cfo-view .kpi-card:nth-child(1) .progress-bar");
+    if (runwayProgress) {
+      const pct = Math.min(100, (newRunway / 30) * 100);
+      runwayProgress.style.width = `${pct}%`;
+      runwayProgress.style.backgroundColor = newRunway < 12 ? "var(--danger)" : "var(--success)";
+    }
+
+    const burnVal = document.querySelector("#cfo-view .kpi-card:nth-child(2) .kpi-value");
+    if (burnVal) {
+      burnVal.innerText = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(clampedBurn);
+    }
+    const burnProgress = document.querySelector("#cfo-view .kpi-card:nth-child(2) .progress-bar");
+    if (burnProgress) {
+      const pct = Math.min(100, (clampedBurn / 800000) * 100);
+      burnProgress.style.width = `${pct}%`;
+      burnProgress.style.backgroundColor = clampedBurn > 600000 ? "var(--warning)" : "var(--success)";
+    }
+
+    // Dynamic Chart Update
+    const yJul = Math.max(15, Math.min(170, 90 - (clampedBurn - 480000) / 10000));
+    const yAug = Math.max(15, Math.min(170, 90 - (clampedBurn - 480000) / 5000));
+
+    const yJulUpper = Math.max(10, yJul - 15);
+    const yAugUpper = Math.max(10, yAug - 25);
+    const yJulLower = Math.min(185, yJul + 10);
+    const yAugLower = Math.min(185, yAug + 20);
+
+    const forecastLine = document.getElementById("cfo-forecast-line");
+    if (forecastLine) {
+      forecastLine.setAttribute("d", `M 304 90 L 392 ${yJul.toFixed(1)} L 480 ${yAug.toFixed(1)}`);
+    }
+    const upperBound = document.getElementById("cfo-upper-bound");
+    if (upperBound) {
+      upperBound.setAttribute("d", `M 304 90 L 392 ${yJulUpper.toFixed(1)} L 480 ${yAugUpper.toFixed(1)}`);
+    }
+    const lowerBound = document.getElementById("cfo-lower-bound");
+    if (lowerBound) {
+      lowerBound.setAttribute("d", `M 304 90 L 392 ${yJulLower.toFixed(1)} L 480 ${yAugLower.toFixed(1)}`);
+    }
+
+    // Response Message Compilation
+    let responseHtml = `<span style="color: var(--success); font-weight:600;">Copilot:</span> 🤖 <strong>Model Recalibrated</strong><br>`;
+    const isReset = valUpper.includes("RESET") || valUpper.includes("CLEAR");
+
+    if (isReset) {
+      responseHtml = `<span style="color: var(--success); font-weight:600;">Copilot:</span> 🤖 <strong>Model Reset to Baseline</strong><br><br>`;
+      responseHtml += `· Burn Rate: <strong>${formatMoney(clampedBurn)}/mo</strong><br>`;
+      responseHtml += `· Cash Runway: <strong>${newRunway.toFixed(1)} Months</strong><br>`;
+      responseHtml += `· Chart trajectory reset to baseline.`;
+    } else {
+      if (parsedHires > 0 || parsedCut > 0) {
+        responseHtml += `<span style="color: var(--text-secondary);">Applied changes:</span><br>`;
+        if (parsedHires > 0) responseHtml += `· +${parsedHires} developer(s) (+${formatMoney(addedCost)}/mo)<br>`;
+        if (parsedCut > 0) responseHtml += `· -${parsedCut}% Marketing spend (-${formatMoney(reducedCost)}/mo)<br>`;
+        responseHtml += `<br>`;
+      }
+      responseHtml += `· Burn Rate: <strong>${formatMoney(clampedBurn)}/mo</strong><br>`;
+      responseHtml += `· Cash Runway: <strong>${newRunway.toFixed(1)} Months</strong><br>`;
+      responseHtml += `· Chart trajectory shifted. 95% CI bands recalculated.`;
+    }
+
+    const botMsg = document.createElement("div");
+    botMsg.style.marginBottom = "8px";
+    botMsg.innerHTML = responseHtml;
+    chatContainer.appendChild(botMsg);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+
+    // Toast alert
+    showToast(isReset ? "CFO Forecast model reset to baseline." : "SARIMAX Forecast model projections updated.", "success");
+    
+    // Log to Audit Ledger
+    generateAuditLog(
+      personaLabel(activePersona),
+      isReset ? "Reset CFO projection parameters to baseline via Chatbot" : "Recalibrate CFO projection parameters via Chatbot",
+      isReset ? "Parameters cleared to 0" : `Hires: +${parsedHires} (Total: ${cfoForecastHiresCount}) | Marketing Cut: ${parsedCut}% (Total: ${cfoForecastMarketingCutPct}%)`
+    );
+
+  }, 1000);
+}
+
+// --- Client-Side OCR Scanner (Tesseract.js) ---
+function parseOCRText(text) {
+  const textUpper = text.toUpperCase();
+  let merchant = "Starbucks Coffee"; // Fallback default
+  let amount = 450;
+  let date = new Date().toISOString().split("T")[0];
+  let category = "Meals & Entertainment";
+  let gstin = "07AAAAA1111A1Z1";
+
+  // Parse Merchant
+  const merchantKeywords = {
+    "STARBUCKS": "Starbucks Coffee",
+    "UBER": "Uber Technologies",
+    "INDIGO": "Indigo Airlines",
+    "GITHUB": "GitHub Inc",
+    "AMAZON": "Amazon Business",
+    "HETZNER": "Hetzner Online",
+    "MCDONALD": "McDonald's",
+    "AIRLINES": "Airlines Provider",
+    "COFFEE": "Local Coffee Shop",
+    "RESTAURANT": "Fine Dining Bistro",
+    "HOTEL": "Luxury Lodging"
+  };
+  for (const [key, val] of Object.entries(merchantKeywords)) {
+    if (textUpper.includes(key)) {
+      merchant = val;
+      break;
+    }
+  }
+  if (merchant === "Starbucks Coffee" && !textUpper.includes("STARBUCKS")) {
+    const lines = text.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+    if (lines.length > 0) merchant = lines[0].substring(0, 30);
+  }
+
+  // Parse Amount
+  const amtMatch = textUpper.match(/(?:TOTAL|NET|PAY|AMOUNT|DUE|RS|₹|INR)[\s:]*[\d,]+(?:\.\d{2})?/i) || text.match(/[\d,]+\.\d{2}/);
+  if (amtMatch) {
+    const digits = amtMatch[0].replace(/[^0-9.]/g, "");
+    if (digits) {
+      amount = parseFloat(digits);
+    }
+  }
+
+  // Parse Date
+  const dateMatch = text.match(/\b\d{2}[-/.]\d{2}[-/.]\d{4}\b/) || text.match(/\b\d{4}[-/.]\d{2}[-/.]\d{2}\b/);
+  if (dateMatch) {
+    date = dateMatch[0].replace(/\./g, "-").replace(/\//g, "-");
+  }
+
+  // Parse Category
+  const categoryKeywords = {
+    "MEAL": "Meals & Entertainment",
+    "FOOD": "Meals & Entertainment",
+    "DINING": "Meals & Entertainment",
+    "LUNCH": "Meals & Entertainment",
+    "DINNER": "Meals & Entertainment",
+    "COFFEE": "Meals & Entertainment",
+    "TRAVEL": "Travel & Lodging",
+    "FLIGHT": "Travel & Lodging",
+    "AIRLINE": "Travel & Lodging",
+    "UBER": "Travel & Lodging",
+    "TAXI": "Travel & Lodging",
+    "CAB": "Travel & Lodging",
+    "HOTEL": "Travel & Lodging",
+    "SaaS": "SaaS & Utilities",
+    "UTILITY": "SaaS & Utilities",
+    "CLOUD": "SaaS & Utilities",
+    "DOMAIN": "SaaS & Utilities",
+    "GITHUB": "SaaS & Utilities",
+    "AWS": "SaaS & Utilities"
+  };
+  for (const [key, cat] of Object.entries(categoryKeywords)) {
+    if (textUpper.includes(key)) {
+      category = cat;
+      break;
+    }
+  }
+
+  // Parse GSTIN
+  const gstinMatch = textUpper.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z]{1}[A-Z\d]{1}[Z]{1}[A-Z\d]{1}\b/);
+  if (gstinMatch) {
+    gstin = gstinMatch[0];
+  }
+
+  return { merchant, amount, date, category, gstin };
+}
+
+let pendingWaReceiptClaim = null;
+
+function handleReceiptUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  // Append upload status in WhatsApp chat
+  appendWhatsAppMsg(`📷 [Uploading photo: ${file.name}]`, "sent");
+  
+  // Show typing indicator
+  const typing = document.getElementById("wa-typing");
+  if (typing) typing.style.display = "flex";
+
+  // Check if Tesseract is loaded
+  if (typeof Tesseract === "undefined") {
+    setTimeout(() => {
+      if (typing) typing.style.display = "none";
+      appendWhatsAppMsg("⚠️ **OCR Error:** Tesseract engine failed to load. Please check your network connection.", "received");
+    }, 1500);
+    return;
+  }
+
+  Tesseract.recognize(file, 'eng')
+    .then(({ data: { text } }) => {
+      if (typing) typing.style.display = "none";
+      
+      const parsed = parseOCRText(text);
+      pendingWaReceiptClaim = parsed;
+
+      const confirmId = `wa-confirm-${Date.now()}`;
+      
+      let botResponse = `📝 **OCR Scan Complete:**\n`;
+      botResponse += `· Merchant: **${parsed.merchant}**\n`;
+      botResponse += `· Category: **${parsed.category}**\n`;
+      botResponse += `· Amount: **₹${parsed.amount.toLocaleString('en-IN')}**\n`;
+      botResponse += `· Date: **${parsed.date}**\n`;
+      botResponse += `· GSTIN: **${parsed.gstin}**\n\n`;
+      botResponse += `Confirm committing this claim to your expense ledger?`;
+
+      appendWhatsAppMsg(botResponse, "received");
+
+      // Inject buttons in chat body
+      const chatBody = document.getElementById("chat-body");
+      const btnWrapper = document.createElement("div");
+      btnWrapper.id = confirmId;
+      btnWrapper.style.display = "flex";
+      btnWrapper.style.gap = "8px";
+      btnWrapper.style.marginTop = "8px";
+      btnWrapper.style.paddingLeft = "40px";
+      btnWrapper.innerHTML = `
+        <button class="btn btn-primary btn-dense" onclick="confirmUploadedWaClaim('${confirmId}')">Confirm</button>
+        <button class="btn btn-secondary btn-dense" onclick="cancelUploadedWaClaim('${confirmId}')">Cancel</button>
+      `;
+      chatBody.appendChild(btnWrapper);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    })
+    .catch(err => {
+      if (typing) typing.style.display = "none";
+      appendWhatsAppMsg(`⚠️ **OCR Error:** Failed to scan image document.`, "received");
+      console.error(err);
+    });
+}
+
+function confirmUploadedWaClaim(wrapperId) {
+  const btns = document.getElementById(wrapperId);
+  if (btns) btns.remove();
+
+  if (!pendingWaReceiptClaim) return;
+
+  const newId = `EXP-${Math.floor(2000 + Math.random() * 90)}`;
+  const newExpObj = {
+    id: newId,
+    employeeName: "Siddharth A.",
+    employeeId: "EMP-001",
+    merchant: pendingWaReceiptClaim.merchant,
+    category: pendingWaReceiptClaim.category,
+    amount: pendingWaReceiptClaim.amount,
+    gstin: pendingWaReceiptClaim.gstin,
+    date: pendingWaReceiptClaim.date,
+    complianceStatus: "Passed",
+    status: "Pending"
+  };
+
+  activeExpenses.unshift(newExpObj);
+  
+  // Add to approvalQueue
+  approvalQueue.unshift({
+    id: newId,
+    type: "Expense Claim",
+    employeeName: "Siddharth A.",
+    category: pendingWaReceiptClaim.category,
+    amount: `₹${(pendingWaReceiptClaim.amount/1000).toFixed(1)}K`,
+    status: "PENDING",
+    department: "Operations"
+  });
+
+  recalculateDashboardStats();
+  renderFinanceTable();
+  renderApprovalQueue();
+
+  // Log SOC2 audit ledger
+  generateAuditLog(
+    "WhatsApp Agent",
+    `Created Expense Claim EXP-ID: ${newId} from OCR image`,
+    JSON.stringify({ merchant: pendingWaReceiptClaim.merchant, amount: pendingWaReceiptClaim.amount })
+  );
+
+  appendWhatsAppMsg(`✓ **Claim Cleared:** ${newId} has been queued for CFO audit approval.`, "received");
+  showToast(`Claim ${newId} created via WhatsApp OCR.`, "success");
+  
+  pendingWaReceiptClaim = null;
+}
+
+function cancelUploadedWaClaim(wrapperId) {
+  const btns = document.getElementById(wrapperId);
+  if (btns) btns.remove();
+  appendWhatsAppMsg("✗ Claim submission cancelled.", "received");
+  pendingWaReceiptClaim = null;
+}
+
+function handleLedgerReceiptUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  showToast("Scanning receipt image via client-side OCR...", "neutral");
+
+  // Show a visual OCR running overlay or status
+  const tableBody = document.getElementById("finance-table-body");
+  const loaderRow = document.createElement("tr");
+  loaderRow.id = "ocr-loader-row";
+  loaderRow.innerHTML = `<td colspan="6" style="text-align:center; padding: 24px; color: var(--success); font-family: var(--font-mono);"><span style="animation: pulse 1.5s infinite;">● RUNNING CLIENT-SIDE OCR ANALYTICS ENGINE...</span></td>`;
+  if (tableBody) tableBody.insertBefore(loaderRow, tableBody.firstChild);
+
+  if (typeof Tesseract === "undefined") {
+    const loader = document.getElementById("ocr-loader-row");
+    if (loader) loader.remove();
+    showToast("OCR Engine Tesseract.js is offline.", "danger");
+    return;
+  }
+
+  Tesseract.recognize(file, 'eng')
+    .then(({ data: { text } }) => {
+      const loader = document.getElementById("ocr-loader-row");
+      if (loader) loader.remove();
+
+      const parsed = parseOCRText(text);
+      const newId = `EXP-${Math.floor(2000 + Math.random() * 90)}`;
+      
+      const newExpObj = {
+        id: newId,
+        employeeName: "Siddharth A.",
+        employeeId: "EMP-001",
+        merchant: parsed.merchant,
+        category: parsed.category,
+        amount: parsed.amount,
+        gstin: parsed.gstin,
+        date: parsed.date,
+        complianceStatus: "Passed",
+        status: "Pending"
+      };
+
+      activeExpenses.unshift(newExpObj);
+
+      // Add to approvals queue too
+      approvalQueue.unshift({
+        id: newId,
+        type: "Expense Claim",
+        employeeName: "Siddharth A.",
+        category: parsed.category,
+        amount: parsed.amount >= 100000 ? `₹${(parsed.amount/100000).toFixed(2)} L` : `₹${(parsed.amount/1000).toFixed(1)}K`,
+        status: "PENDING",
+        department: "Operations"
+      });
+
+      recalculateDashboardStats();
+      renderFinanceTable();
+      renderApprovalQueue();
+
+      // Automatically inspect the newly created expense!
+      inspectExpense(newId);
+
+      // Show toast
+      showToast(`OCR Scan Success: Created ${newId} for ₹${parsed.amount.toLocaleString('en-IN')}`, "success");
+
+      // Log SOC2 audit ledger
+      generateAuditLog(
+        personaLabel(activePersona),
+        `Created claim ${newId} from Ledger OCR Uploader`,
+        `Merchant: ${parsed.merchant} | Amount: ${parsed.amount}`
+      );
+    })
+    .catch(err => {
+      const loader = document.getElementById("ocr-loader-row");
+      if (loader) loader.remove();
+      showToast("Failed to parse receipt text.", "danger");
+      console.error(err);
+    });
+}
+
+// --- WhatsApp Chat Simulation Presets ---
+function triggerWhatsAppPreset(presetKey) {
+  let translatedKey = presetKey;
+  if (presetKey === 'dinner') translatedKey = 'receipt_lunch';
+  if (presetKey === 'flight') translatedKey = 'receipt_travel';
+  
+  if (presetKey === 'leaves_query') {
+    appendWhatsAppMsg("leaves", "sent");
+    const typing = document.getElementById("wa-typing");
+    if (typing) typing.style.display = "flex";
+    setTimeout(() => {
+      if (typing) typing.style.display = "none";
+      appendWhatsAppMsg("📋 **AetherLynx Leave Balances:**\n· Sick Leave: **5 days** pending\n· Casual Leave: **10 days** pending\n· Privilege/Annual: **15 days** pending", "received");
+    }, 800);
+    return;
+  }
+  
+  if (presetKey === 'payslip_query') {
+    appendWhatsAppMsg("payslip", "sent");
+    const typing = document.getElementById("wa-typing");
+    if (typing) typing.style.display = "flex";
+    setTimeout(() => {
+      if (typing) typing.style.display = "none";
+      appendWhatsAppMsg("📄 **Salary Slip Generated:**\nDownload Link: [PAY-2605_slip.pdf](file:///) (May 2026 Salary Slip)\nNet Clearing: Tide Direct Payouts Gateway Node.", "received");
+    }, 800);
+    return;
+  }
+
+  const preset = whatsappReceiptData[translatedKey];
+  if (!preset) return;
+
+  // Append user snap message
+  appendWhatsAppMsg(`📷 [Preset Upload: ${preset.merchant} Receipt]`, "sent");
+
+  const typing = document.getElementById("wa-typing");
+  if (typing) typing.style.display = "flex";
+
+  setTimeout(() => {
+    if (typing) typing.style.display = "none";
+
+    pendingWaReceiptClaim = preset;
+    const confirmId = `wa-confirm-${Date.now()}`;
+    
+    let botResponse = `📝 **OCR Scan Complete (Mock Preset):**\n`;
+    botResponse += `· Merchant: **${preset.merchant}**\n`;
+    botResponse += `· Category: **${preset.category}**\n`;
+    botResponse += `· Amount: **₹${preset.amount.toLocaleString('en-IN')}**\n`;
+    botResponse += `· Date: **${new Date().toISOString().split("T")[0]}**\n`;
+    botResponse += `· GSTIN: **${preset.gstin}**\n\n`;
+    botResponse += `Confirm committing this claim to your expense ledger?`;
+
+    appendWhatsAppMsg(botResponse, "received");
+
+    // Inject buttons in chat body
+    const chatBody = document.getElementById("chat-body");
+    const btnWrapper = document.createElement("div");
+    btnWrapper.id = confirmId;
+    btnWrapper.style.display = "flex";
+    btnWrapper.style.gap = "8px";
+    btnWrapper.style.marginTop = "8px";
+    btnWrapper.style.paddingLeft = "40px";
+    btnWrapper.innerHTML = `
+      <button class="btn btn-primary btn-dense" onclick="confirmUploadedWaClaim('${confirmId}')">Confirm</button>
+      <button class="btn btn-secondary btn-dense" onclick="cancelUploadedWaClaim('${confirmId}')">Cancel</button>
+    `;
+    chatBody.appendChild(btnWrapper);
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }, 1000);
+}
+
+function handleWaInputKey(e) {
+  if (e.key === "Enter") {
+    sendWhatsAppTextMessage();
+  }
+}
+
+function sendWhatsAppTextMessage() {
+  const inputEl = document.getElementById("wa-text-input");
+  if (!inputEl) return;
+  const text = inputEl.value.trim();
+  if (!text) return;
+
+  inputEl.value = "";
+  appendWhatsAppMsg(text, "sent");
+
+  const typing = document.getElementById("wa-typing");
+  if (typing) typing.style.display = "flex";
+
+  setTimeout(() => {
+    if (typing) typing.style.display = "none";
+
+    const textLower = text.toLowerCase();
+    if (textLower.includes("leave")) {
+      appendWhatsAppMsg("📋 **AetherLynx Leave Balances:**\n· Sick Leave: **5 days** pending\n· Casual Leave: **10 days** pending\n· Privilege/Annual: **15 days** pending", "received");
+    } else if (textLower.includes("payslip")) {
+      appendWhatsAppMsg("📄 **Salary Slip Generated:**\nDownload Link: [PAY-2605_slip.pdf](file:///) (May 2026 Salary Slip)\nNet Clearing: Tide Direct Payouts Gateway Node.", "received");
+    } else {
+      appendWhatsAppMsg(`🤖 Automated Response: I received your message "${text}". Unfortunately, I am an automated parser. Try sending "leaves" or "payslip" or snap a receipt to claim!`, "received");
+    }
+  }, 1000);
+}
+
+// --- AI Policy Drafter Logic ---
+const policyDrafts = {
+  travel: {
+    title: "Engineering Corporate Travel Cap",
+    category: "Travel & Lodging",
+    threshold: 5000,
+    department: "Engineering",
+    action: "Flag for review",
+    sla: 24,
+    text: `TITLE: Engineering Corporate Travel Cap
+SECTION: Spending Rules
+CATEGORY: Travel & Lodging
+THRESHOLD: ₹5,000 per flight segment
+TARGET DEPT: Engineering
+ACTION: Flag for review
+ALERT CHANNEL: WhatsApp Gateway
+ESCALATION SLA: 24 Hours
+
+LEGAL & AUDIT GROUNDING:
+1. Section 37(1) of the Indian Income Tax Act, 1961: Restricts deductions on business travel expenses that are deemed personal or excessively above market baseline. Enforcing a ₹5,000 threshold for domestic flights limits taxable perquisite exposures.
+2. SOC2 Trust Services Criteria (CC 5.3): The entity must establish spending thresholds and audit paths. Any transactions violating baseline caps must route automatically for secondary director approval.`
+  },
+  overtime: {
+    title: "Operations Overtime Allowance Cap",
+    category: "Meals & Entertainment",
+    threshold: 2000,
+    department: "Operations",
+    action: "Reject",
+    sla: 12,
+    text: `TITLE: Operations Overtime Allowance Cap
+SECTION: Overtime Meals & Commutes
+CATEGORY: Meals & Entertainment
+THRESHOLD: ₹2,000 per day
+TARGET DEPT: Operations
+ACTION: Reject Automatically
+ALERT CHANNEL: Slack Webhook
+ESCALATION SLA: 12 Hours
+
+LEGAL & AUDIT GROUNDING:
+1. Section 59 of the Factories Act, 1948 / State Shops & Establishments Act: Overtime work demands double the normal wage baseline. Restricting daily allowance margins checks payroll leakages.
+2. SOC2 CC 5.1 (Policy Control): Requires systematic enforcement of corporate rules to prevent payroll variances. Claims exceeding ₹2,000 are auto-rejected by the gateway.`
+  },
+  saas: {
+    title: "Software Tool Provisioning Limits",
+    category: "SaaS & Utilities",
+    threshold: 15000,
+    department: "All",
+    action: "Flag for review",
+    sla: 48,
+    text: `TITLE: Software Tool Provisioning Limits
+SECTION: SaaS Subscriptions Limits
+CATEGORY: SaaS & Utilities
+THRESHOLD: ₹15,000 per software billing cycle
+TARGET DEPT: All Departments
+ACTION: Flag for review
+ALERT CHANNEL: Corporate Email
+ESCALATION SLA: 48 Hours
+
+LEGAL & AUDIT GROUNDING:
+1. SOC2 Access Control (CC 6.3): Restricts software provisioning to authenticated procurement rules. Subscriptions above ₹15,000 require verification of vendor risk assessment profiles.
+2. Section 40(a)(ia) of the Income Tax Act: Ensures correct withholding of TDS (Tax Deducted at Source) on technical services/software purchases prior to clearance.`
+  },
+  meals: {
+    title: "Client Entertainment Meals Cap",
+    category: "Meals & Entertainment",
+    threshold: 2500,
+    department: "Sales",
+    action: "Flag for review",
+    sla: 24,
+    text: `TITLE: Client Entertainment Meals Cap
+SECTION: Sales Entertainment limits
+CATEGORY: Meals & Entertainment
+THRESHOLD: ₹2,500 per meal transaction
+TARGET DEPT: Sales
+ACTION: Flag for review
+ALERT CHANNEL: WhatsApp Gateway
+ESCALATION SLA: 24 Hours
+
+LEGAL & AUDIT GROUNDING:
+1. Indian Income Tax Act Section 37: Specifically disallows corporate deductions on entertainment expenditures that are decorative or non-business related. Enforces rigorous merchant receipts verification.
+2. SOC2 CC 5.3 (Audit Trail): All client entertainment claims exceeding ₹2,500 must maintain documented guest lists and business justification logs for review.`
+  }
+};
+
+let activeDraftParameters = null;
+
+function generateAiDraftPolicy() {
+  const presetKey = document.getElementById("drafter-preset").value;
+  const customGuidance = document.getElementById("drafter-custom-prompt").value.trim();
+  const draftBox = document.getElementById("drafter-preview-box");
+  const draftText = document.getElementById("drafter-preview-text");
+
+  if (!draftBox || !draftText) return;
+
+  // Show box in loader mode
+  draftBox.style.display = "flex";
+  draftText.innerHTML = `[AI COGNITIVE ENGINE] Initializing legal draft generator...\n[AI COGNITIVE ENGINE] Fetching local statutory guidelines...\n[AI COGNITIVE ENGINE] Auditing SOC2 policies...`;
+  
+  let steps = [
+    "[AI COGNITIVE ENGINE] Grounding constraints in Income Tax Section 37...",
+    "[AI COGNITIVE ENGINE] Reviewing employee labor act thresholds...",
+    "[AI COGNITIVE ENGINE] Designing automated spend guardrails...",
+    "COMPLETE!"
+  ];
+
+  let currentStepIdx = 0;
+  
+  const interval = setInterval(() => {
+    if (currentStepIdx < steps.length) {
+      draftText.innerHTML += `\n${steps[currentStepIdx]}`;
+      currentStepIdx++;
+    } else {
+      clearInterval(interval);
+      
+      // Compile final draft content
+      const baseDraft = policyDrafts[presetKey];
+      let finalText = baseDraft.text;
+      
+      if (customGuidance) {
+        finalText += `\n\nCUSTOM GUIDELINE ENFORCEMENT:\nNote: Added instruction from administrator: "${customGuidance}". Daily threshold has been overrides or calibrated to respect this constraint.`;
+      }
+      
+      draftText.innerText = finalText;
+      
+      // Keep track of parameters to auto-import
+      activeDraftParameters = {
+        category: baseDraft.category,
+        threshold: baseDraft.threshold,
+        department: baseDraft.department,
+        action: baseDraft.action,
+        sla: baseDraft.sla
+      };
+      
+      // Customize threshold if custom guidance has a number in it!
+      const customNumMatch = customGuidance.match(/\d+/);
+      if (customNumMatch && activeDraftParameters) {
+        activeDraftParameters.threshold = parseInt(customNumMatch[0]);
+        // Update text preview
+        draftText.innerText = draftText.innerText.replace(new RegExp(`THRESHOLD: ₹[\\d,]+`, 'g'), `THRESHOLD: ₹${activeDraftParameters.threshold.toLocaleString('en-IN')}`);
+      }
+
+      showToast("AI Legal Draft compiled.", "success");
+      
+      // Log to SOC2 ledger
+      generateAuditLog(
+        "AI Policy Engine",
+        `Generated policy rules draft for ${baseDraft.title}`,
+        `Guidance: ${customGuidance || "Default preset"}`
+      );
+    }
+  }, 400);
+}
+
+function cancelDraftPolicy() {
+  const draftBox = document.getElementById("drafter-preview-box");
+  if (draftBox) draftBox.style.display = "none";
+  activeDraftParameters = null;
+}
+
+function importDraftPolicy() {
+  if (!activeDraftParameters) return;
+
+  const catEl = document.getElementById("policy-category");
+  const thEl = document.getElementById("policy-threshold");
+  const deptEl = document.getElementById("policy-department");
+  const actEl = document.getElementById("policy-action");
+  const slaEl = document.getElementById("policy-sla");
+
+  if (catEl) catEl.value = activeDraftParameters.category;
+  if (thEl) thEl.value = activeDraftParameters.threshold;
+  if (deptEl) deptEl.value = activeDraftParameters.department;
+  if (actEl) {
+    if (activeDraftParameters.action === "Flag for review") actEl.value = "Flag for review";
+    else if (activeDraftParameters.action === "Reject") actEl.value = "Reject";
+    else actEl.value = "Auto-approve";
+  }
+  if (slaEl) slaEl.value = activeDraftParameters.sla;
+
+  showToast("AI parameters successfully loaded to Policy Creator.", "success");
+  
+  // Hide draft preview box
+  cancelDraftPolicy();
+
+  // Highlight fields in green momentarily for feedback!
+  [catEl, thEl, deptEl, actEl, slaEl].forEach(el => {
+    if (el) {
+      const origBorder = el.style.borderColor;
+      el.style.borderColor = "var(--success)";
+      setTimeout(() => {
+        el.style.borderColor = origBorder;
+      }, 1500);
+    }
+  });
+}
+
+// --- Login UI Helper Functions ---
+function emailToRole(email) {
+  const em = email.toLowerCase();
+  if (em.includes("siddharth") || em.includes("superadmin") || em.includes("admin")) return "superadmin";
+  if (em.includes("amit") || em.includes("hr")) return "hr";
+  if (em.includes("priya") || em.includes("director")) return "director";
+  if (em.includes("neha") || em.includes("manager")) return "manager";
+  if (em.includes("aditya") || em.includes("employee")) return "employee";
+  return "superadmin"; // fallback default
+}
+
+function prefillLogin(email) {
+  const emailInput = document.getElementById("login-email");
+  const passwordInput = document.getElementById("login-password");
+  if (emailInput) {
+    emailInput.value = email;
+    // Dispatch input event to trigger selector sync
+    emailInput.dispatchEvent(new Event("input"));
+  }
+  if (passwordInput) {
+    passwordInput.value = "aether";
+  }
+}
+
+function simulateGoogleLogin() {
+  prefillLogin("siddharth@aetherlynx.com");
+  showToast("Signing in with Google Simulator...", "success");
+  setTimeout(() => {
+    const form = document.getElementById("login-form");
+    if (form) {
+      // Create a dummy submit event
+      const event = new Event("submit", { cancelable: true });
+      form.dispatchEvent(event);
+      if (!event.defaultPrevented) {
+        handleLoginSubmit(event);
+      }
+    }
+  }, 800);
+}
+
+function showRequestAccessToast(e) {
+  e.preventDefault();
+  showToast("Access request submitted. Our workspace admin will contact you.", "success");
+}
+
 

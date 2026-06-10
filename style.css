@@ -2716,3 +2716,24 @@ body.light-mode #hierarchy-tree-root span {
 .btn-reject:active {
   background-color: rgba(239, 68, 68, 0.2);
 }
+
+/* Compliance AI Depth Selector Styles */
+.btn-depth {
+  transition: all 0.2s ease;
+  font-family: var(--font-sans), serif;
+}
+.btn-depth:hover {
+  background-color: rgba(16, 185, 129, 0.1);
+  color: var(--success) !important;
+}
+
+/* Settings Cockpit interactive animations */
+.settings-card-interactive {
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.settings-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--success) !important;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3) !important;
+}
+

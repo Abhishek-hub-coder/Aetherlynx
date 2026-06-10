@@ -612,11 +612,15 @@ const breadcrumbLabels = {
   policy: "Ramp-Style Policy Engine",
   workforce: "Workforce Intelligence Engine",
   compliance: "Compliance Intelligence Hub",
+  "compliance-ai": "Compliance AI Copilot",
   twin: "Company Digital Twin Graph",
   ledger: "Corporate Operations Ledger",
   whatsapp: "WhatsApp Conversational Simulator",
   "org-chart": "Org Chart & Reporting Hierarchy",
-  unauthorized: "Access Denied"
+  unauthorized: "Access Denied",
+  settings: "Settings Cockpit",
+  rewards: "SaaS Rewards & Benefits Engine",
+  onboarding: "Employee Onboarding Centre"
 };
 
 const whatsappReceiptData = {
@@ -643,6 +647,7 @@ const whatsappReceiptData = {
 // --- Series A Compliance & Policy State Extensions ---
 let activeEntity = 'india_pvt'; // india_pvt, india_llp, uk_ltd
 let activePersona = 'superadmin'; // superadmin, hr, director, manager, employee
+let isEmployeeSelfViewMode = false; // When true, admin/hr/manager see their personal employee view
 let systemFailureState = {
   whatsapp: false,
   ocr: false,
@@ -680,38 +685,13 @@ let immutableAuditLogs = [
   }
 ];
 
-// Prepopulated Ramp-style policies
+// Prepopulated Ramp-style policies (Redesigned to match reference screenshot)
 let configuredPolicies = [
-  {
-    id: "POL-001",
-    category: "Meals & Entertainment",
-    threshold: 1500,
-    department: "All",
-    action: "Flag for review",
-    channel: "WhatsApp",
-    sla: 24,
-    active: true
-  },
-  {
-    id: "POL-002",
-    category: "Travel & Lodging",
-    threshold: 2500,
-    department: "Sales",
-    action: "Auto-approve",
-    channel: "Slack",
-    sla: 12,
-    active: true
-  },
-  {
-    id: "POL-003",
-    category: "SaaS & Utilities",
-    threshold: 50000,
-    department: "Engineering",
-    action: "Auto-approve",
-    channel: "Email",
-    sla: 48,
-    active: true
-  }
+  { id: "POL-001", category: "Meals", threshold: 1500, auto: true, routesTo: "Reporting Manager", channel: "Slack", sla: 24, active: true },
+  { id: "POL-002", category: "Travel", threshold: 20000, auto: false, routesTo: "Department Head", channel: "Email", sla: 48, active: true },
+  { id: "POL-003", category: "SaaS", threshold: 50000, auto: false, routesTo: "CFO", channel: "Slack", sla: 24, active: true },
+  { id: "POL-004", category: "Fuel", threshold: 5000, auto: true, routesTo: "Reporting Manager", channel: "WhatsApp", sla: 24, active: true },
+  { id: "POL-005", category: "Hotel", threshold: 8000, auto: false, routesTo: "Department Head", channel: "Email", sla: 48, active: false }
 ];
 
 
@@ -953,12 +933,14 @@ window.addEventListener("DOMContentLoaded", () => {
       else if (key === 'y') { e.preventDefault(); switchView('cfo'); }
       else if (key === 'w') { e.preventDefault(); switchView('workforce'); }
       else if (key === 'c') { e.preventDefault(); switchView('compliance'); }
+      else if (key === 'f') { e.preventDefault(); switchView('compliance-ai'); }
       else if (key === 't') { e.preventDefault(); switchView('twin'); }
       else if (key === 'l') { e.preventDefault(); switchView('ledger'); }
       else if (key === 's') { e.preventDefault(); switchView('whatsapp'); }
       else if (key === 'p') { e.preventDefault(); switchView('policy'); }
       else if (key === 'o') { e.preventDefault(); switchView('org-chart'); }
       else if (key === 'r') { e.preventDefault(); switchView('rewards'); }
+      else if (key === 'i') { e.preventDefault(); switchView('settings'); }
     } else {
       // Early exit if typing in form inputs (other than search input, which is handled above)
       if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "SELECT" || document.activeElement.tagName === "TEXTAREA") {
@@ -969,12 +951,15 @@ window.addEventListener("DOMContentLoaded", () => {
       else if (key === 'y') { switchView('cfo'); }
       else if (key === 'w') { switchView('workforce'); }
       else if (key === 'c') { switchView('compliance'); }
+      else if (key === 'f') { switchView('compliance-ai'); }
       else if (key === 't') { switchView('twin'); }
       else if (key === 'l') { switchView('ledger'); }
       else if (key === 's') { switchView('whatsapp'); }
       else if (key === 'p') { switchView('policy'); }
       else if (key === 'o') { switchView('org-chart'); }
       else if (key === 'r') { switchView('rewards'); }
+      else if (key === 'i') { switchView('settings'); }
+      else if (key === 'n') { switchView('onboarding'); }
     }
   });
 });
@@ -983,7 +968,7 @@ window.addEventListener("DOMContentLoaded", () => {
 function switchView(viewName) {
   // Enforce actor-based entitlements limits
   if (activePersona === 'employee') {
-    if (viewName !== 'dashboard' && viewName !== 'whatsapp' && viewName !== 'unauthorized') {
+    if (viewName !== 'dashboard' && viewName !== 'whatsapp' && viewName !== 'unauthorized' && viewName !== 'rewards') {
       viewName = 'unauthorized';
     }
   } else if (activePersona === 'hr') {
@@ -991,7 +976,7 @@ function switchView(viewName) {
       viewName = 'unauthorized';
     }
   } else if (activePersona === 'director' || activePersona === 'manager') {
-    if (viewName === 'cfo' || viewName === 'policy' || viewName === 'compliance' || viewName === 'approvals') {
+    if (viewName === 'cfo' || viewName === 'policy' || viewName === 'compliance' || viewName === 'compliance-ai' || viewName === 'approvals' || viewName === 'onboarding') {
       viewName = 'unauthorized';
     }
   }
@@ -1016,6 +1001,17 @@ function switchView(viewName) {
     footerLabel.innerText = viewUpper;
   }
 
+  // Handle CFO Copilot trigger button display
+  const cfoTrigger = document.getElementById("cfo-copilot-trigger");
+  if (cfoTrigger) {
+    cfoTrigger.style.display = (viewName === 'cfo') ? 'flex' : 'none';
+  }
+  // Close chatbot drawer when leaving CFO view
+  if (viewName !== 'cfo') {
+    const drawer = document.getElementById("cfo-copilot-drawer");
+    if (drawer) drawer.style.transform = "translateX(100%)";
+  }
+
   if (viewName === 'unauthorized') {
     const unauthStrong = document.getElementById("unauthorized-persona-name");
     if (unauthStrong) {
@@ -1032,7 +1028,17 @@ function switchView(viewName) {
   } else if (viewName === "org-chart") {
     switchOrgTab('interactive');
   } else if (viewName === "rewards") {
-    renderRewardsLedger();
+    // Sync admin tab button visibility based on persona
+    const adminTabBtn = document.getElementById("btn-rewards-admin");
+    if (adminTabBtn) {
+      if (activePersona === 'superadmin' || activePersona === 'hr') {
+        adminTabBtn.style.display = "inline-block";
+      } else {
+        adminTabBtn.style.display = "none";
+        if (activeRewardsTab === 'admin') activeRewardsTab = 'shop';
+      }
+    }
+    switchRewardsTab(activeRewardsTab);
   }
 }
 
@@ -3298,6 +3304,10 @@ function changeEntity(val) {
 // 3. Swapper for Actor Personas (CFO, HR, Employee)
 function changePersona(val) {
   activePersona = val;
+  
+  // Always exit self-view overlay when persona switches
+  resetEmployeeSelfView();
+  
   showToast(`Switched active profile to: ${personaLabel(val)}`, "neutral");
   
   // Set persona class on body for CSS styling visibility while preserving other classes (like light-mode)
@@ -3326,6 +3336,8 @@ function changePersona(val) {
     if (execDashboard) execDashboard.classList.add("hidden");
     if (empDashboard) empDashboard.classList.remove("hidden");
     switchView('dashboard');
+    if (typeof switchEmployeeTab === 'function') switchEmployeeTab('finances');
+    if (typeof recalculateEmployeeStats === 'function') recalculateEmployeeStats();
   } else {
     if (execDashboard) execDashboard.classList.remove("hidden");
     if (empDashboard) empDashboard.classList.add("hidden");
@@ -3337,7 +3349,7 @@ function changePersona(val) {
         switchView('dashboard');
       }
     } else if (val === 'director' || val === 'manager') {
-      if (currentActiveView && (currentActiveView.id === 'cfo-view' || currentActiveView.id === 'policy-view' || currentActiveView.id === 'compliance-view')) {
+      if (currentActiveView && (currentActiveView.id === 'cfo-view' || currentActiveView.id === 'policy-view' || currentActiveView.id === 'compliance-view' || currentActiveView.id === 'compliance-ai-view')) {
         switchView('dashboard');
       }
     }
@@ -3346,8 +3358,8 @@ function changePersona(val) {
   // Sidebar link visibility configurations
   const hiddenButtonsMap = {
     hr: ['btn-cfo', 'btn-policy'],
-    director: ['btn-cfo', 'btn-policy', 'btn-compliance'],
-    manager: ['btn-cfo', 'btn-policy', 'btn-compliance']
+    director: ['btn-cfo', 'btn-policy', 'btn-compliance', 'btn-compliance-ai', 'btn-onboarding'],
+    manager: ['btn-cfo', 'btn-policy', 'btn-compliance', 'btn-compliance-ai', 'btn-onboarding']
   };
 
   document.querySelectorAll(".nav-item").forEach(item => {
@@ -3383,9 +3395,11 @@ function changePersona(val) {
   renderLeaveRequestsTable();
   renderTaxObligationsTable();
   renderComplianceScorecard();
+  renderActivePolicies();
   recalculateDashboardStats();
   
   // Refresh rewards view
+  if (typeof populateTransferRecipientDropdown === 'function') populateTransferRecipientDropdown();
   if (typeof renderRewardsCatalog === 'function') renderRewardsCatalog();
   if (typeof renderRewardsLedger === 'function') renderRewardsLedger();
   
@@ -3393,6 +3407,19 @@ function changePersona(val) {
   const awardBtn = document.getElementById("btn-award-points");
   if (awardBtn) {
     awardBtn.style.display = val === 'employee' ? 'none' : 'inline-block';
+  }
+
+  // Toggle Admin & Budgets Tab button in rewards view
+  const adminTabBtn = document.getElementById("btn-rewards-admin");
+  if (adminTabBtn) {
+    if (val === 'superadmin' || val === 'hr') {
+      adminTabBtn.style.display = "inline-block";
+    } else {
+      adminTabBtn.style.display = "none";
+      if (activeRewardsTab === 'admin') {
+        switchRewardsTab('shop');
+      }
+    }
   }
   
   // Toggle AI Compliance Report Generator for compliance folks (superadmin and hr)
@@ -3426,6 +3453,225 @@ function personaLabel(val) {
   if (val === 'manager') return "Neha Gupta (Marketing Manager)";
   if (val === 'employee') return "Aditya Verma (Employee)";
   return val;
+}
+
+// ── Onboarding View Functions ────────────────────────────────────────────────
+
+// Backward compat stub — now redirects to the dedicated onboarding page
+function openOnboardModal() {
+  switchView('onboarding');
+}
+function closeOnboardModal() {} // no-op, modal removed
+
+// Submit new employee profile from the onboarding view
+function submitOnboardEmployee(event) {
+  event.preventDefault();
+
+  const name    = (document.getElementById("onboard-name")?.value || "").trim();
+  const email   = (document.getElementById("onboard-email")?.value || "").trim();
+  const dept    = document.getElementById("onboard-dept")?.value || "Engineering";
+  const role    = (document.getElementById("onboard-role")?.value || "").trim();
+  const status  = document.getElementById("onboard-status")?.value || "Onboarding";
+  const doj     = document.getElementById("onboard-doj")?.value || new Date().toISOString().split('T')[0];
+  const manager = document.getElementById("onboard-manager")?.value || "Siddharth A.";
+  const empType = document.getElementById("onboard-emp-type")?.value || "Full-Time";
+  const ctc     = parseInt(document.getElementById("onboard-ctc")?.value || "0");
+  const location= document.getElementById("onboard-location")?.value || "Bangalore HQ";
+
+  if (!name || !role) {
+    showToast("Please fill in Full Name and Role Designation.", "error");
+    return;
+  }
+
+  // Generate new employee ID
+  const newId = "EMP-" + Math.floor(100 + Math.random() * 900);
+  const initials = name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
+
+  // Add to employees database
+  const newEmployee = {
+    id: newId,
+    name,
+    department: dept,
+    role,
+    joinedDate: doj,
+    status,
+    selfScore: "--",
+    finalGrade: "TBD",
+    ratingStatus: "Pending Goal Alignment",
+    email,
+    manager,
+    empType,
+    ctc,
+    location
+  };
+  activeEmployees.unshift(newEmployee);
+
+  // Update recent onboardings list in the sidebar panel
+  const recentList = document.getElementById("recent-onboardings-list");
+  if (recentList) {
+    const colors = ["#8B5CF6,#4F46E5", "#10B981,#059669", "#3B82F6,#2563EB", "#F59E0B,#D97706"];
+    const colorPair = colors[Math.floor(Math.random() * colors.length)];
+    const statusColor = status === 'Onboarding' ? '#EAB308' : status === 'Active' ? '#10B981' : '#A78BFA';
+    const statusBg = status === 'Onboarding' ? 'rgba(234,179,8,0.12)' : status === 'Active' ? 'rgba(16,185,129,0.12)' : 'rgba(139,92,246,0.12)';
+    const statusBorder = status === 'Onboarding' ? 'rgba(234,179,8,0.25)' : status === 'Active' ? 'rgba(16,185,129,0.25)' : 'rgba(139,92,246,0.25)';
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border-divider); animation: fadeIn 0.3s ease;";
+    row.innerHTML = `
+      <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,${colorPair});display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0;">${initials}</div>
+      <div style="flex:1;">
+        <div style="font-size:12px;font-weight:600;color:var(--text-primary);font-family:var(--font-sans);">${name}</div>
+        <div style="font-size:10px;color:var(--text-secondary);">${dept} · ${role}</div>
+      </div>
+      <span style="font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;background:${statusBg};color:${statusColor};border:1px solid ${statusBorder};font-family:var(--font-sans);">${status.toUpperCase()}</span>
+    `;
+    recentList.insertBefore(row, recentList.firstChild);
+  }
+
+  // Update active onboarding count badge
+  const onboardCount = activeEmployees.filter(e => e.status === 'Onboarding').length;
+  const countEl = document.getElementById("onboarding-active-count");
+  if (countEl) countEl.innerText = onboardCount;
+
+  // Audit log
+  generateAuditLog(
+    personaLabel(activePersona),
+    `Employee Onboarded: ${name} (${newId})`,
+    JSON.stringify({ dept, role, status, doj, empType })
+  );
+
+  // Refresh employees table if in view
+  if (typeof renderEmployeesTable === 'function') renderEmployeesTable();
+
+  showToast(`✅ Employee profile created for ${name}. Onboarding pipeline initiated.`, "success");
+
+  // Reset the form
+  resetOnboardForm();
+}
+
+function resetOnboardForm() {
+  const form = document.getElementById("onboard-form");
+  if (form) form.reset();
+  // Re-default the date to today
+  const dojField = document.getElementById("onboard-doj");
+  if (dojField) dojField.value = new Date().toISOString().split('T')[0];
+}
+
+// ── Employee Self-View Toggle (for Admin / HR / Director / Manager) ─────────
+// Allows non-employee personas to see their own employee dashboard (claims,
+// payslip, leave, rewards) without permanently switching persona.
+// The overlay (emp-selfview-overlay) is position:fixed, covering the main
+// content area. It has its own scrollable body (emp-selfview-body) into which
+// the employee-dashboard-contents div is moved when the view is active.
+function toggleEmployeeSelfView() {
+  if (activePersona === 'employee') return;
+
+  isEmployeeSelfViewMode = !isEmployeeSelfViewMode;
+
+  const btn         = document.getElementById("btn-emp-selfview-toggle");
+  const overlay     = document.getElementById("emp-selfview-overlay");
+  const selfBody    = document.getElementById("emp-selfview-body");
+  const empDash     = document.getElementById("employee-dashboard-contents");
+  const founderBadge= document.getElementById("founder-autoapprove-badge");
+
+  if (isEmployeeSelfViewMode) {
+    // ── ENTER: move empDash into the fixed overlay body ──
+    if (selfBody && empDash) {
+      selfBody.innerHTML = "";           // clear loading placeholder
+      selfBody.appendChild(empDash);
+      empDash.classList.remove("hidden");
+      empDash.style.display = "";        // let existing CSS control layout
+    }
+
+    // Show founder badge if applicable
+    if (founderBadge) {
+      founderBadge.style.display = (activePersona === 'superadmin') ? 'flex' : 'none';
+    }
+
+    // Trigger employee stats and default to Finances tab
+    if (typeof recalculateEmployeeStats === 'function') recalculateEmployeeStats();
+    if (typeof switchEmployeeTab === 'function') switchEmployeeTab('finances');
+
+    // Animate overlay in
+    if (overlay) {
+      overlay.style.opacity = "0";
+      overlay.style.display = "flex";
+      requestAnimationFrame(() => {
+        overlay.style.transition = "opacity 0.22s ease";
+        overlay.style.opacity = "1";
+      });
+    }
+
+    // Update top-bar toggle button state
+    if (btn) {
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Exit My View`;
+      btn.style.background = "rgba(139,92,246,0.18)";
+      btn.style.borderColor = "#8B5CF6";
+      btn.style.color = "#C4B5FD";
+    }
+    showToast("Switched to your personal employee view.", "neutral");
+
+  } else {
+    // ── EXIT: animate overlay out, then restore empDash to its original home ──
+    if (overlay) {
+      overlay.style.transition = "opacity 0.18s ease";
+      overlay.style.opacity = "0";
+      setTimeout(() => {
+        overlay.style.display = "none";
+        overlay.style.transition = "";
+        _restoreEmpDashToOriginal();
+      }, 190);
+    } else {
+      _restoreEmpDashToOriginal();
+    }
+
+    // Reset toggle button
+    if (btn) {
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> My Employee View`;
+      btn.style.background = "";
+      btn.style.borderColor = "";
+      btn.style.color = "";
+    }
+    showToast("Returned to your admin dashboard.", "neutral");
+  }
+}
+
+// Move employee-dashboard-contents back to its original home inside dashboard-view
+function _restoreEmpDashToOriginal() {
+  const empDash  = document.getElementById("employee-dashboard-contents");
+  const dashView = document.getElementById("dashboard-view");
+  const execDash = document.getElementById("executive-dashboard-contents");
+  if (!empDash || !dashView) return;
+  // Re-insert after the executive-dashboard-contents if it exists, otherwise append
+  if (execDash && execDash.parentNode === dashView) {
+    dashView.insertBefore(empDash, execDash.nextSibling);
+  } else {
+    dashView.appendChild(empDash);
+  }
+  empDash.classList.add("hidden");
+  empDash.style.display = "";
+}
+
+// Reset self-view mode (called on persona change)
+function resetEmployeeSelfView() {
+  if (isEmployeeSelfViewMode) {
+    isEmployeeSelfViewMode = false;
+    _restoreEmpDashToOriginal();
+    const overlay = document.getElementById("emp-selfview-overlay");
+    if (overlay) {
+      overlay.style.display = "none";
+      overlay.style.opacity = "";
+      overlay.style.transition = "";
+    }
+  }
+  // Keep toggle button in sync
+  const btn = document.getElementById("btn-emp-selfview-toggle");
+  if (btn) {
+    btn.style.display = (activePersona === 'employee') ? 'none' : 'flex';
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> My Employee View`;
+    btn.style.background = "";
+    btn.style.borderColor = "";
+    btn.style.color = "";
+  }
 }
 
 // 4. Immutable Cryptographic Ledger Generator
@@ -3479,68 +3725,84 @@ function renderAuditLedgerTable() {
   });
 }
 
-// 6. Ramp-style Policy Editor & List
+// 6. Ramp-style Policy Editor & List (Redesigned to populate rules table)
 function renderActivePolicies() {
-  const container = document.getElementById("policies-list-container");
-  if (!container) return;
-  container.innerHTML = "";
+  const tbody = document.getElementById("policies-table-body");
+  if (!tbody) return;
+  tbody.innerHTML = "";
   
-  const countLabel = document.getElementById("active-policies-count-label");
-  if (countLabel) {
-    countLabel.innerText = `${configuredPolicies.length} RUNNING IN AUTOMATION`;
+  // Calculate active count
+  const activeCount = configuredPolicies.filter(p => p.active).length;
+  const activeBadge = document.getElementById("active-policies-badge");
+  if (activeBadge) {
+    activeBadge.innerText = `${activeCount} ACTIVE`;
   }
-
+  
   configuredPolicies.forEach(pol => {
-    const card = document.createElement("div");
-    card.className = "policy-rule-card";
+    // Format threshold (e.g. 1500 -> ₹1.5K, 20000 -> ₹20.0K, etc.)
+    const thresholdVal = parseFloat(pol.threshold) || 0;
+    const thresholdDisplay = '₹' + (thresholdVal / 1000).toFixed(1) + 'K';
     
-    // Convert threshold display dynamically
-    const limitDisplay = formatMoney(pol.threshold);
-    
-    card.innerHTML = `
-      <div class="policy-rule-info">
-        <div class="policy-rule-title">${pol.category} Limit (${pol.department} Dept)</div>
-        <div class="policy-rule-meta">
-          Threshold: <strong>${limitDisplay}</strong> daily cap • Action: <strong style="color:var(--warning);">${pol.action}</strong>
-          <br>Route: <span style="font-family:monospace; color:var(--accent);">${pol.channel} Gateway (${pol.sla}h SLA)</span>
-        </div>
-      </div>
-      <div class="policy-rule-actions">
-        <label class="switch-toggle">
-          <input type="checkbox" ${pol.active ? 'checked' : ''} onchange="togglePolicyActive('${pol.id}', this.checked)">
-          <span class="switch-slider"></span>
-        </label>
-        <button class="btn-delete-policy" onclick="deletePolicyRule('${pol.id}')" title="Delete policy">&times;</button>
-      </div>
+    // Mode badge
+    const modeBadge = pol.auto 
+      ? `<span style="border: 1px solid var(--success); color: var(--success); background: rgba(16, 185, 129, 0.05); padding: 2px 6px; border-radius: 2px; font-size: 9px; font-weight: 700; font-family: var(--font-mono), monospace;">AUTO</span>`
+      : `<span style="border: 1px solid var(--warning); color: var(--warning); background: rgba(245, 158, 11, 0.05); padding: 2px 6px; border-radius: 2px; font-size: 9px; font-weight: 700; font-family: var(--font-mono), monospace;">MANUAL</span>`;
+      
+    // Status display: ● ON or ○ OFF
+    const statusText = pol.active 
+      ? `<span style="color: var(--success); font-weight: 700; font-family: var(--font-sans); cursor: pointer;" onclick="togglePolicyActive('${pol.id}', false)">● ON</span>`
+      : `<span style="color: var(--text-disabled); font-weight: 700; font-family: var(--font-sans); cursor: pointer;" onclick="togglePolicyActive('${pol.id}', true)">○ OFF</span>`;
+      
+    const tr = document.createElement("tr");
+    tr.style.borderBottom = "var(--border-divider)";
+    tr.innerHTML = `
+      <td style="padding: 12px 16px; font-size: 12px; font-family: var(--font-sans); font-weight: 600; color: var(--success);">${pol.category}</td>
+      <td style="padding: 12px 16px; font-size: 12px; font-family: var(--font-sans); color: var(--text-primary);">${thresholdDisplay}</td>
+      <td style="padding: 12px 16px; font-size: 12px; font-family: var(--font-sans);">${modeBadge}</td>
+      <td style="padding: 12px 16px; font-size: 12px; font-family: var(--font-sans); color: var(--text-secondary);">${pol.routesTo}</td>
+      <td style="padding: 12px 16px; font-size: 12px; font-family: var(--font-sans); color: var(--text-secondary);">${pol.channel}</td>
+      <td style="padding: 12px 16px; font-size: 12px; font-family: var(--font-sans); color: var(--text-secondary);">${pol.sla}h</td>
+      <td style="padding: 12px 16px; font-size: 12px; font-family: var(--font-sans);">${statusText}</td>
+      <td style="padding: 12px 16px; font-size: 12px; font-family: var(--font-sans); text-align: right;">
+        <button style="border: none; background: none; color: #ef4444; font-weight: bold; cursor: pointer; font-size: 11px; font-family: var(--font-sans); text-transform: uppercase; padding: 0;" onclick="deletePolicyRule('${pol.id}')">DELETE</button>
+      </td>
     `;
-    container.appendChild(card);
+    tbody.appendChild(tr);
   });
 }
 
-function createNewPolicyRule(e) {
+function addNewPolicyRuleInline(e) {
   e.preventDefault();
   
-  const category = document.getElementById("policy-category").value;
-  const threshold = parseFloat(document.getElementById("policy-threshold").value);
-  const department = document.getElementById("policy-department").value;
-  const action = document.getElementById("policy-action").value;
-  const channel = document.getElementById("policy-channel").value;
-  const sla = parseInt(document.getElementById("policy-sla").value) || 24;
+  const category = document.getElementById("policy-category-inline").value;
+  const threshold = parseFloat(document.getElementById("policy-threshold-inline").value);
+  const routesTo = document.getElementById("policy-routes-inline").value;
+  const channel = document.getElementById("policy-channel-inline").value;
+  const sla = parseInt(document.getElementById("policy-sla-inline").value) || 24;
+  const auto = document.getElementById("policy-auto-inline").checked;
   
   const id = `POL-${Math.floor(100 + Math.random() * 900)}`;
-  const newRule = { id, category, threshold, department, action, channel, sla, active: true };
-  configuredPolicies.unshift(newRule);
+  const newRule = { id, category, threshold, auto, routesTo, channel, sla, active: true };
+  configuredPolicies.push(newRule);
   
   // Log SOC2 event
   generateAuditLog(
     personaLabel(activePersona),
     "Create policy rule: " + category,
-    JSON.stringify({ threshold, department, action, channel })
+    JSON.stringify({ threshold, auto, routesTo, channel, sla })
   );
 
   renderActivePolicies();
   showToast(`New Policy ${id} committed to governance rules.`, "success");
-  e.target.reset();
+  
+  // Reset values to defaults
+  document.getElementById("policy-threshold-inline").value = "1000";
+  document.getElementById("policy-sla-inline").value = "24";
+  document.getElementById("policy-auto-inline").checked = true;
+}
+
+function createNewPolicyRule(e) {
+  if (e && e.preventDefault) e.preventDefault();
 }
 
 function togglePolicyActive(id, checked) {
@@ -3700,84 +3962,79 @@ function renderTaxObligationsTable() {
   if (!tbody) return;
   tbody.innerHTML = "";
   
-  if (activeEntity === 'uk_ltd') {
-    tbody.innerHTML = `
-      <tr>
-        <td><strong>PAYE Income Tax Filing</strong></td>
-        <td>Q1 2026</td>
-        <td class="amount-value">${formatMoney(254500)}</td>
-        <td>Tide HMRC Clearing Gateway</td>
-        <td style="color:var(--danger); font-weight:600;">In 48 Hours</td>
-        <td><span class="status-badge pending">Warning</span></td>
-        <td><button class="btn btn-primary btn-dense" onclick="resolveAlert('alt-002', 'submitTdsFiling')">Process PAYE</button></td>
-      </tr>
-      <tr>
-        <td><strong>Pension Auto-Enrolment</strong></td>
-        <td>May 2026</td>
-        <td class="amount-value">${formatMoney(305400)}</td>
-        <td>Nest Pension Payout Node</td>
-        <td>Jun 15, 2026</td>
-        <td><span class="status-badge paid">Auto-Prepared</span></td>
-        <td><button class="btn btn-secondary btn-dense" disabled style="opacity:0.5;">Queued (Jun 12)</button></td>
-      </tr>
-      <tr>
-        <td><strong>NHS Employer Contribution</strong></td>
-        <td>May 2026</td>
-        <td class="amount-value">${formatMoney(30282)}</td>
-        <td>BACS Direct Bank Node</td>
-        <td>Jun 15, 2026</td>
-        <td><span class="status-badge approved">Audited</span></td>
-        <td><button class="btn btn-secondary btn-dense" onclick="showToast('NHS payment approved for auto-clearing.', 'success')">Approve payment</button></td>
-      </tr>
-      <tr>
-        <td><strong>HMRC VAT Return Filing</strong></td>
-        <td>May 2026</td>
-        <td class="amount-value">${formatMoney(180000)}</td>
-        <td>HMRC VAT API Integration</td>
-        <td>Jun 11, 2026</td>
-        <td><span class="status-badge paid">Audited</span></td>
-        <td><button class="btn btn-secondary btn-dense" disabled style="opacity:0.5;">Validated</button></td>
-      </tr>
-    `;
-  } else {
-    tbody.innerHTML = `
-      <tr>
-        <td><strong>TDS Filing (Form 24Q)</strong></td>
-        <td>Q1 FY26</td>
-        <td class="amount-value">${formatMoney(254500)}</td>
-        <td>Tide Tax Clearing Gateway</td>
-        <td style="color:var(--danger); font-weight:600;">In 48 Hours</td>
-        <td><span class="status-badge pending">Warning</span></td>
-        <td><button class="btn btn-primary btn-dense" onclick="resolveAlert('alt-002', 'submitTdsFiling')">Process Filing</button></td>
-      </tr>
-      <tr>
-        <td><strong>Provident Fund (EPF) Contribution</strong></td>
-        <td>May 2026</td>
-        <td class="amount-value">${formatMoney(305400)}</td>
-        <td>IMPS Direct Bank Node</td>
-        <td>Jun 15, 2026</td>
-        <td><span class="status-badge paid">Auto-Prepared</span></td>
-        <td><button class="btn btn-secondary btn-dense" disabled style="opacity:0.5;">Queued (Jun 12)</button></td>
-      </tr>
-      <tr>
-        <td><strong>Employee State Insurance (ESI)</strong></td>
-        <td>May 2026</td>
-        <td class="amount-value">${formatMoney(30282)}</td>
-        <td>IMPS Direct Bank Node</td>
-        <td>Jun 15, 2026</td>
-        <td><span class="status-badge approved">Audited</span></td>
-        <td><button class="btn btn-secondary btn-dense" onclick="showToast('ESI payment approved for auto-clearing.', 'success')">Approve Payment</button></td>
-      </tr>
-      <tr>
-        <td><strong>GST Return Filing (GSTR-1)</strong></td>
-        <td>May 2026</td>
-        <td class="amount-value">${formatMoney(180000)}</td>
-        <td>GSTN API Integration</td>
-        <td>Jun 11, 2026</td>
-        <td><span class="status-badge paid">Audited</span></td>
-        <td><button class="btn btn-secondary btn-dense" disabled style="opacity:0.5;">Validated</button></td>
-      </tr>
-    `;
+  const isUk = activeEntity === 'uk_ltd';
+  
+  // Define items matching screenshot layout
+  const items = [
+    { key: "tds-apr", kind: isUk ? "PAYE" : "TDS", period: "Apr 2026", amt: isUk ? "£4,010" : "₹4.01 L", due: "2026-05-07", filed: true },
+    { key: "pf-apr", kind: isUk ? "Pension" : "PF", period: "Apr 2026", amt: isUk ? "£3,130" : "₹3.13 L", due: "2026-05-15", filed: true },
+    { key: "tds-may", kind: isUk ? "PAYE" : "TDS", period: "May 2026", amt: isUk ? "£4,130" : "₹4.13 L", due: "2026-06-07", filed: false },
+    { key: "pf-may", kind: isUk ? "Pension" : "PF", period: "May 2026", amt: isUk ? "£3,190" : "₹3.19 L", due: "2026-06-15", filed: false },
+    { key: "esi-may", kind: isUk ? "NHS" : "ESI", period: "May 2026", amt: isUk ? "£984" : "₹98.4K", due: "2026-06-15", filed: false },
+    { key: "gst-may", kind: isUk ? "VAT" : "GST", period: "May 2026", amt: isUk ? "£12,440" : "₹12.44 L", due: "2026-06-20", filed: false },
+    { key: "pt-may", kind: isUk ? "CT" : "PT", period: "May 2026", amt: isUk ? "£621" : "₹62.1K", due: "2026-06-21", filed: false }
+  ];
+
+  let dueCount = 0;
+  items.forEach(item => {
+    const isFiled = item.filed || resolvedTaxFilings.has(item.key);
+    if (!isFiled) dueCount++;
+
+    const tr = document.createElement("tr");
+    tr.style.borderBottom = "1px solid #F9FAFB";
+    
+    // Kind Column
+    const tdKind = document.createElement("td");
+    tdKind.style.padding = "10px 4px";
+    tdKind.style.fontWeight = "600";
+    tdKind.style.color = "#16A34A";
+    tdKind.innerText = item.kind;
+    
+    // Period Column
+    const tdPeriod = document.createElement("td");
+    tdPeriod.style.padding = "10px 4px";
+    tdPeriod.style.color = "#4B5563";
+    tdPeriod.innerText = item.period;
+    
+    // Amount Column
+    const tdAmt = document.createElement("td");
+    tdAmt.style.padding = "10px 4px";
+    tdAmt.style.textAlign = "right";
+    tdAmt.style.color = "#111111";
+    tdAmt.style.fontWeight = "600";
+    tdAmt.innerText = item.amt;
+    
+    // Due Date Column
+    const tdDue = document.createElement("td");
+    tdDue.style.padding = "10px 4px";
+    tdDue.style.color = "#4B5563";
+    tdDue.style.fontFamily = "monospace";
+    tdDue.innerText = item.due;
+    
+    // Action Column
+    const tdAction = document.createElement("td");
+    tdAction.style.padding = "10px 4px";
+    tdAction.style.textAlign = "right";
+    
+    if (isFiled) {
+      tdAction.innerHTML = `<span style="font-size: 9px; font-weight: 600; color: #16A34A; background: rgba(22, 163, 74, 0.06); border: 1px solid rgba(22, 163, 74, 0.15); padding: 2px 6px; border-radius: 2px; text-transform: uppercase;">Filed</span>`;
+    } else {
+      tdAction.innerHTML = `<button onclick="resolveTaxFiling('${item.key}')" style="background: none; border: 1px solid rgba(22, 163, 74, 0.3); color: #16A34A; padding: 2px 6px; border-radius: 2px; font-size: 10px; font-weight: 600; cursor: pointer; text-transform: uppercase; transition: all 0.2s;" onmouseover="this.style.background='rgba(22,163,74,0.06)'" onmouseout="this.style.background='none'">File ▶</button>`;
+    }
+    
+    tr.appendChild(tdKind);
+    tr.appendChild(tdPeriod);
+    tr.appendChild(tdAmt);
+    tr.appendChild(tdDue);
+    tr.appendChild(tdAction);
+    tbody.appendChild(tr);
+  });
+
+  // Update badge count
+  const badge = document.getElementById("tax-due-count-badge");
+  if (badge) {
+    badge.innerText = `${dueCount} DUE`;
+    badge.style.display = dueCount > 0 ? "inline-block" : "none";
   }
 }
 
@@ -4908,54 +5165,107 @@ let userRewardsPoints = 2450;
 let claimedRewards = [
   { code: "RWD-8392", name: "BookMyShow Voucher", category: "Entertainment", points: 500, date: "2026-05-18", status: "DELIVERED" }
 ];
+let activeRewardsTab = "shop";
+
+let departmentBudgets = [
+  { name: "Engineering", allocated: 50000, disbursed: 12000 },
+  { name: "Sales & Marketing", allocated: 80000, disbursed: 45000 },
+  { name: "HR & Operations", allocated: 30000, disbursed: 5000 }
+];
+
+let incentiveCampaigns = [
+  { id: "sales-spiff", title: "Q2 Sales Spiff Incentive", dept: "Sales & Marketing", award: "1,500 pts", progress: 78, desc: "Awarded to sales executives achieving 100% Q2 quota target." },
+  { id: "compliance-blitz", title: "SOC2 Compliance & MFA Blitz", dept: "All Departments", award: "500 pts", progress: 92, desc: "Awarded for completing all KYC checklists and MFA configurations." },
+  { id: "steps-challenge", title: "Wellness Fitness Steps Challenge", dept: "All Departments", award: "1,000 pts", progress: 45, desc: "Reach 10,000 steps daily. Syncs from corporate fitness tracker." }
+];
+
+let socialWallPosts = [
+  { 
+    id: "post-1", 
+    sender: "Priya Patel (Director)", 
+    recipient: "Aditya Verma", 
+    badge: "brainiac", 
+    badgeName: "BRAINIAC", 
+    message: "Incredible speed resolving the production server latency issue under tight deadlines! The team really appreciates it.", 
+    likes: 4, 
+    theme: "classic",
+    date: "2026-06-04 11:30" 
+  },
+  { 
+    id: "post-2", 
+    sender: "Amit Kumar (HR)", 
+    recipient: "Meera Joshi", 
+    badge: "collaborator", 
+    badgeName: "COLLABORATOR", 
+    message: "Outstanding support preparing the payroll reconciliation checklist ahead of the auditor audits! True team player.", 
+    likes: 3, 
+    theme: "classic",
+    date: "2026-06-03 16:45" 
+  }
+];
+
+let employeeMockPoints = {
+  "AL-001": 5500, // Super Admin
+  "AL-002": 4200, // Director
+  "AL-003": 2450, // Employee
+  "AL-005": 1950, // HR
+  "EMP-112": 1800 // Manager
+};
 
 let rewardsCatalog = [
-  { id: "RWD-AMZ", name: "Amazon eGift Card", category: "Gift Voucher", cost: 1000, desc: "Redeem for ₹1,000 Amazon shopping voucher. Delivered instantly." },
-  { id: "RWD-GH", name: "GitHub Pro 1-Yr", category: "SaaS Subscription", cost: 1500, desc: "Get 1-year GitHub Pro upgrade for personal developer accounts." },
-  { id: "RWD-FIT", name: "Cult.fit Pass (1 Month)", category: "Wellness", cost: 1200, desc: "Access fitness classes and gym sessions for 30 days." },
-  { id: "RWD-LOG", name: "Logitech MX Master 3S", category: "Workstation", cost: 5000, desc: "Premium ergonomic wireless mouse for high-performance work." },
-  { id: "RWD-SPO", name: "Spotify Premium 6-Mo", category: "Entertainment", cost: 800, desc: "Ad-free music streaming with offline play for 6 months." },
-  { id: "RWD-SLK", name: "Slack Pro Upgrade", category: "SaaS Subscription", cost: 2000, desc: "Slack Pro features for team collaborations and workflows." },
-  { id: "RWD-COP", name: "Cursor Pro (3 Months)", category: "SaaS Subscription", cost: 2500, desc: "Access premium agentic AI IDE features for 90 days." },
-  { id: "RWD-JET", name: "JetBrains All Products Pack", category: "SaaS Subscription", cost: 6000, desc: "1-year access to all JetBrains IDEs and developer tools." }
+  { id: "RWD-AMZ", name: "Amazon eGift Card", category: "Gift Voucher", cost: 1000, desc: "Redeem for ₹1,000 Amazon shopping voucher. Delivered instantly.", delivery: "Digital" },
+  { id: "RWD-GH", name: "GitHub Pro 1-Yr", category: "SaaS Subscription", cost: 1500, desc: "Get 1-year GitHub Pro upgrade for personal developer accounts.", delivery: "Digital" },
+  { id: "RWD-FIT", name: "Cult.fit Pass (1 Month)", category: "Wellness", cost: 1200, desc: "Access fitness classes and gym sessions for 30 days.", delivery: "Digital" },
+  { id: "RWD-LOG", name: "Logitech MX Master 3S", category: "Workstation", cost: 5000, desc: "Premium ergonomic wireless mouse for high-performance work.", delivery: "Physical" },
+  { id: "RWD-SPO", name: "Spotify Premium 6-Mo", category: "Entertainment", cost: 800, desc: "Ad-free music streaming with offline play for 6 months.", delivery: "Digital" },
+  { id: "RWD-SLK", name: "Slack Pro Upgrade", category: "SaaS Subscription", cost: 2000, desc: "Slack Pro features for team collaborations and workflows.", delivery: "Digital" },
+  { id: "RWD-COP", name: "Cursor Pro (3 Months)", category: "SaaS Subscription", cost: 2500, desc: "Access premium agentic AI IDE features for 90 days.", delivery: "Digital" },
+  { id: "RWD-JET", name: "JetBrains All Products Pack", category: "SaaS Subscription", cost: 6000, desc: "1-year access to all JetBrains IDEs and developer tools.", delivery: "Digital" }
 ];
 
 let activeRewardsCategory = "all";
 
 function renderRewardsCatalog() {
-  const grid = document.getElementById("rewards-grid");
-  if (!grid) return;
-  grid.innerHTML = "";
+  try {
+    const grid = document.getElementById("rewards-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
 
-  const searchVal = (document.getElementById("rewards-search")?.value || "").toLowerCase().trim();
+    const searchVal = (document.getElementById("rewards-search")?.value || "").toLowerCase().trim();
 
-  const filtered = rewardsCatalog.filter(item => {
-    const matchesCategory = activeRewardsCategory === "all" || item.category === activeRewardsCategory;
-    const matchesSearch = item.name.toLowerCase().includes(searchVal) || item.desc.toLowerCase().includes(searchVal) || item.category.toLowerCase().includes(searchVal);
-    return matchesCategory && matchesSearch;
-  });
+    const filtered = rewardsCatalog.filter(item => {
+      const matchesCategory = activeRewardsCategory === "all" || item.category === activeRewardsCategory;
+      const matchesSearch = item.name.toLowerCase().includes(searchVal) || item.desc.toLowerCase().includes(searchVal) || item.category.toLowerCase().includes(searchVal);
+      return matchesCategory && matchesSearch;
+    });
 
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div style="grid-column: span 4; color: var(--text-disabled); text-align: center; padding: 40px; font-family: var(--font-mono), monospace; font-size: 11px;">NO MATCHING REWARDS FOUND</div>`;
-    return;
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div style="grid-column: span 4; color: var(--text-disabled); text-align: center; padding: 40px; font-family: var(--font-mono), monospace; font-size: 11px;">NO MATCHING REWARDS FOUND</div>`;
+      return;
+    }
+
+    filtered.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.cssText = "padding: 16px; display: flex; flex-direction: column; justify-content: space-between; height: 260px;";
+      
+      card.innerHTML = `
+        <div style="font-family: var(--font-mono), monospace; font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+          <span>${item.category.toUpperCase()}</span>
+          <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: ${item.delivery === 'Physical' ? 'var(--warning)' : 'var(--success)'}; font-weight: 700; background: ${item.delivery === 'Physical' ? 'rgba(245,158,11,0.05)' : 'rgba(16,185,129,0.05)'}; padding: 1px 4px; border: 1px solid ${item.delivery === 'Physical' ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)'}; border-radius: 2px;">${item.delivery.toUpperCase()}</span>
+        </div>
+        <h3 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">${item.name}</h3>
+        <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; flex-grow: 1;">${item.desc}</p>
+        <div style="border-top: 1px solid var(--border-divider); padding-top: 12px; margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-family: var(--font-mono), monospace; font-weight: 700; color: var(--success);">${item.cost.toLocaleString()} pts</span>
+          <button onclick="redirectToPartnerStore('${item.name}', ${item.cost})" class="btn btn-primary btn-dense" style="font-size: 10px; padding: 4px 10px; border-radius: 2px;">${item.delivery === 'Physical' ? 'Redeem & Ship 📦' : 'Redeem ↗'}</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  } catch (err) {
+    console.error("Error rendering rewards catalog:", err);
   }
-
-  filtered.forEach(item => {
-    const card = document.createElement("div");
-    card.className = "card";
-    card.style.cssText = "padding: 16px; display: flex; flex-direction: column; justify-content: space-between; height: 260px;";
-    
-    card.innerHTML = `
-      <div style="font-family: var(--font-mono), monospace; font-size: 11px; color: var(--text-secondary); margin-bottom: 8px;">${item.category.toUpperCase()}</div>
-      <h3 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">${item.name}</h3>
-      <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; flex-grow: 1;">${item.desc}</p>
-      <div style="border-top: 1px solid var(--border-divider); padding-top: 12px; margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
-        <span style="font-family: var(--font-mono), monospace; font-weight: 700; color: var(--success);">${item.cost.toLocaleString()} pts</span>
-        <button onclick="claimReward('${item.name}', ${item.cost})" class="btn btn-primary btn-dense" style="font-size: 10px; padding: 4px 10px; border-radius: 2px;">Claim</button>
-      </div>
-    `;
-    grid.appendChild(card);
-  });
 }
 
 function filterRewardsByCategory(btn, category) {
@@ -5098,6 +5408,215 @@ function approveClaim(code) {
       `Code: ${code}, Item: ${claim.name}, Recipient: Aditya Verma`
     );
   }
+}
+
+// Thrive Outsourced Partner Storefront Integration Helper Functions
+let selectedPartnerItem = null;
+
+function redirectToPartnerStore(name, cost) {
+  const item = rewardsCatalog.find(r => r.name === name);
+  if (!item) return;
+
+  selectedPartnerItem = item;
+  
+  const partnerPoints = document.getElementById("partner-points-balance");
+  if (partnerPoints) partnerPoints.innerText = `${userRewardsPoints.toLocaleString()} pts`;
+  
+  const partnerName = document.getElementById("partner-item-name");
+  if (partnerName) partnerName.innerText = item.name;
+  
+  const partnerDesc = document.getElementById("partner-item-desc");
+  if (partnerDesc) partnerDesc.innerText = item.desc;
+  
+  const partnerCost = document.getElementById("partner-item-cost");
+  if (partnerCost) partnerCost.innerText = `${item.cost.toLocaleString()} pts`;
+  
+  const promptBox = document.getElementById("partner-redemption-prompt");
+  if (promptBox) promptBox.style.display = "flex";
+  
+  const confirmBtn = document.getElementById("btn-partner-confirm");
+  if (confirmBtn) {
+    confirmBtn.innerText = "Confirm & Clear Redemption";
+    confirmBtn.disabled = (userRewardsPoints < item.cost);
+  }
+
+  const modal = document.getElementById("thrive-storefront-modal");
+  if (modal) modal.style.display = "flex";
+}
+
+function launchPartnerStorefront() {
+  selectedPartnerItem = null;
+
+  const partnerPoints = document.getElementById("partner-points-balance");
+  if (partnerPoints) partnerPoints.innerText = `${userRewardsPoints.toLocaleString()} pts`;
+  
+  const partnerName = document.getElementById("partner-item-name");
+  if (partnerName) partnerName.innerText = "Browse Thrive Network Full Catalog";
+  
+  const partnerDesc = document.getElementById("partner-item-desc");
+  if (partnerDesc) partnerDesc.innerText = "Redirecting to your synced Thrive workspace account. You can spend your points on any external perks, wellness packages, or workstation vouchers.";
+  
+  const partnerCost = document.getElementById("partner-item-cost");
+  if (partnerCost) partnerCost.innerText = "N/A";
+  
+  const promptBox = document.getElementById("partner-redemption-prompt");
+  if (promptBox) promptBox.style.display = "flex";
+
+  const confirmBtn = document.getElementById("btn-partner-confirm");
+  if (confirmBtn) {
+    confirmBtn.innerText = "Sync & Launch Partner Portal";
+    confirmBtn.disabled = false;
+  }
+
+  const modal = document.getElementById("thrive-storefront-modal");
+  if (modal) modal.style.display = "flex";
+}
+
+function closePartnerStorefront() {
+  const modal = document.getElementById("thrive-storefront-modal");
+  if (modal) modal.style.display = "none";
+  selectedPartnerItem = null;
+}
+
+function copyPartnerToken() {
+  navigator.clipboard.writeText("AETH-THRIVE-849X-TIDE").then(() => {
+    showToast("Partner API Token copied to clipboard.", "success");
+  }).catch(err => {
+    showToast("Failed to copy API Token.", "danger");
+  });
+}
+
+function confirmPartnerRedemption() {
+  if (selectedPartnerItem) {
+    const item = selectedPartnerItem;
+    if (userRewardsPoints < item.cost) {
+      showToast("Insufficient points balance on AetherLynx.", "danger");
+      return;
+    }
+
+    userRewardsPoints -= item.cost;
+    updatePointsDisplay();
+
+    const code = "THR-" + Math.floor(1000 + Math.random() * 9000);
+    const date = new Date().toISOString().substring(0, 10);
+
+    claimedRewards.unshift({ 
+      code, 
+      name: item.name, 
+      category: item.category, 
+      points: item.cost, 
+      date, 
+      status: "EXTERNAL REDEMPTION (THRIVE)" 
+    });
+
+    renderRewardsLedger();
+    closePartnerStorefront();
+
+    showToast(`Redemption request cleared. Thrive partner code: ${code}. Syncing points...`, "success");
+
+    generateAuditLog(
+      personaLabel(activePersona),
+      `Outsourced Redemption cleared via Thrive Network`,
+      `Item: ${item.name}, Synced Deduction: ${item.cost} pts (Balance: ${userRewardsPoints} pts), Code: ${code}`
+    );
+  } else {
+    closePartnerStorefront();
+    showToast("Points synced successfully. Launching Thrive Partner Storefront...", "success");
+    
+    generateAuditLog(
+      personaLabel(activePersona),
+      `Outsourced Storefront Session Synced`,
+      `Synced points: ${userRewardsPoints} pts under token AETH-THRIVE-849X-TIDE`
+    );
+  }
+}
+
+// Peer-to-Peer Points Transfer Logic
+function populateTransferRecipientDropdown() {
+  const select = document.getElementById("transfer-recipient");
+  if (!select) return;
+  select.innerHTML = "";
+  
+  const selfId = getActiveEmployeeId();
+  employeesList.forEach(emp => {
+    if (emp.id !== selfId) {
+      const opt = document.createElement("option");
+      opt.value = emp.id;
+      opt.innerText = `${emp.name} (${emp.id} - ${emp.role})`;
+      select.appendChild(opt);
+    }
+  });
+}
+
+function transferPoints() {
+  const recipientSelect = document.getElementById("transfer-recipient");
+  const amountInput = document.getElementById("transfer-points-amount");
+  const msgInput = document.getElementById("transfer-message");
+  
+  if (!recipientSelect || !amountInput) return;
+  
+  const recipientId = recipientSelect.value;
+  const points = parseInt(amountInput.value);
+  const message = (msgInput?.value || "").trim();
+  
+  const emp = employeesList.find(e => e.id === recipientId);
+  if (!emp) {
+    showToast("Invalid recipient selected.", "danger");
+    return;
+  }
+  
+  if (isNaN(points) || points <= 0) {
+    showToast("Please enter a valid points amount to transfer.", "danger");
+    return;
+  }
+  
+  if (userRewardsPoints < points) {
+    showToast(`Insufficient points balance. You only have ${userRewardsPoints} pts.`, "danger");
+    return;
+  }
+  
+  const selfId = getActiveEmployeeId();
+  if (selfId === recipientId) {
+    showToast("Cannot transfer points to yourself.", "danger");
+    return;
+  }
+  
+  // Deduct points
+  userRewardsPoints -= points;
+  updatePointsDisplay();
+  
+  // Credit recipient in mock points db
+  if (employeeMockPoints[recipientId] !== undefined) {
+    employeeMockPoints[recipientId] += points;
+  } else {
+    employeeMockPoints[recipientId] = points;
+  }
+  
+  // Create ledger entry
+  const code = "TRF-" + Math.floor(1000 + Math.random() * 9000);
+  const date = new Date().toISOString().substring(0, 10);
+  claimedRewards.unshift({ 
+    code, 
+    name: `Transfer to ${emp.name} (${recipientId})`, 
+    category: "Points Transfer", 
+    points, 
+    date, 
+    status: "TRANSFERRED OUT" 
+  });
+  
+  renderRewardsLedger();
+  
+  // Clear inputs
+  amountInput.value = "";
+  if (msgInput) msgInput.value = "";
+  
+  showToast(`Transferred ${points.toLocaleString()} pts to ${emp.name} successfully.`, "success");
+  
+  generateAuditLog(
+    personaLabel(activePersona),
+    "Peer-to-Peer Points Transfer",
+    `Transferred: ${points} pts to ${emp.name} (${recipientId}) with message "${message}" (Balance: ${userRewardsPoints} pts)`
+  );
 }
 
 // Award Points Modal logic
@@ -5432,48 +5951,48 @@ function sendCfoChatMessage() {
     const newRunway = liquidReserves / clampedBurn;
 
     // Update KPI UI
-    const runwayVal = document.querySelector("#cfo-view .kpi-card:nth-child(1) .kpi-value");
+    const runwayVal = document.getElementById("cfo-runway-val");
     if (runwayVal) {
-      runwayVal.innerText = `${newRunway.toFixed(1)} Months`;
-    }
-    const runwayProgress = document.querySelector("#cfo-view .kpi-card:nth-child(1) .progress-bar");
-    if (runwayProgress) {
-      const pct = Math.min(100, (newRunway / 30) * 100);
-      runwayProgress.style.width = `${pct}%`;
-      runwayProgress.style.backgroundColor = newRunway < 12 ? "var(--danger)" : "var(--success)";
+      runwayVal.innerText = `${newRunway.toFixed(1)} mo`;
     }
 
-    const burnVal = document.querySelector("#cfo-view .kpi-card:nth-child(2) .kpi-value");
+    const burnVal = document.getElementById("cfo-burn-val");
     if (burnVal) {
-      burnVal.innerText = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(clampedBurn);
-    }
-    const burnProgress = document.querySelector("#cfo-view .kpi-card:nth-child(2) .progress-bar");
-    if (burnProgress) {
-      const pct = Math.min(100, (clampedBurn / 800000) * 100);
-      burnProgress.style.width = `${pct}%`;
-      burnProgress.style.backgroundColor = clampedBurn > 600000 ? "var(--warning)" : "var(--success)";
+      if (activeEntity === 'uk_ltd') {
+        const converted = clampedBurn / 100;
+        burnVal.innerText = `£${(converted / 1000).toFixed(1)}k`;
+      } else {
+        const burnLakhs = clampedBurn / 100000;
+        burnVal.innerText = `₹${burnLakhs.toFixed(1)} L`;
+      }
     }
 
-    // Dynamic Chart Update
-    const yJul = Math.max(15, Math.min(170, 90 - (clampedBurn - 480000) / 10000));
-    const yAug = Math.max(15, Math.min(170, 90 - (clampedBurn - 480000) / 5000));
-
-    const yJulUpper = Math.max(10, yJul - 15);
-    const yAugUpper = Math.max(10, yAug - 25);
-    const yJulLower = Math.min(185, yJul + 10);
-    const yAugLower = Math.min(185, yAug + 20);
+    // Dynamic Chart Update (viewBox 800 260)
+    const yForecast = Math.max(40, Math.min(210, 110 - (clampedBurn - 480000) / 4000));
+    const yForecastUpper = Math.max(30, yForecast - 15);
+    const yForecastLower = Math.min(230, yForecast + 15);
 
     const forecastLine = document.getElementById("cfo-forecast-line");
     if (forecastLine) {
-      forecastLine.setAttribute("d", `M 304 90 L 392 ${yJul.toFixed(1)} L 480 ${yAug.toFixed(1)}`);
+      forecastLine.setAttribute("d", `M 580 110 L 660 ${yForecast.toFixed(1)} L 740 ${yForecast.toFixed(1)}`);
     }
     const upperBound = document.getElementById("cfo-upper-bound");
     if (upperBound) {
-      upperBound.setAttribute("d", `M 304 90 L 392 ${yJulUpper.toFixed(1)} L 480 ${yAugUpper.toFixed(1)}`);
+      upperBound.setAttribute("d", `M 580 110 L 660 ${yForecastUpper.toFixed(1)} L 740 ${(yForecastUpper - 5).toFixed(1)}`);
     }
     const lowerBound = document.getElementById("cfo-lower-bound");
     if (lowerBound) {
-      lowerBound.setAttribute("d", `M 304 90 L 392 ${yJulLower.toFixed(1)} L 480 ${yAugLower.toFixed(1)}`);
+      lowerBound.setAttribute("d", `M 580 110 L 660 ${yForecastLower.toFixed(1)} L 740 ${(yForecastLower + 5).toFixed(1)}`);
+    }
+    const ciArea = document.getElementById("cfo-ci-area");
+    if (ciArea) {
+      const p1 = "580,110";
+      const p2 = `660,${yForecastUpper.toFixed(1)}`;
+      const p3 = `740,${(yForecastUpper - 5).toFixed(1)}`;
+      const p4 = `740,${(yForecastLower + 5).toFixed(1)}`;
+      const p5 = `660,${yForecastLower.toFixed(1)}`;
+      const p6 = "580,110";
+      ciArea.setAttribute("points", `${p1} ${p2} ${p3} ${p4} ${p5} ${p6}`);
     }
 
     // Response Message Compilation
@@ -6066,21 +6585,54 @@ function cancelDraftPolicy() {
 function importDraftPolicy() {
   if (!activeDraftParameters) return;
 
-  const catEl = document.getElementById("policy-category");
-  const thEl = document.getElementById("policy-threshold");
-  const deptEl = document.getElementById("policy-department");
-  const actEl = document.getElementById("policy-action");
-  const slaEl = document.getElementById("policy-sla");
+  const catEl = document.getElementById("policy-category-inline");
+  const thEl = document.getElementById("policy-threshold-inline");
+  const routesEl = document.getElementById("policy-routes-inline");
+  const channelEl = document.getElementById("policy-channel-inline");
+  const slaEl = document.getElementById("policy-sla-inline");
+  const autoEl = document.getElementById("policy-auto-inline");
 
-  if (catEl) catEl.value = activeDraftParameters.category;
-  if (thEl) thEl.value = activeDraftParameters.threshold;
-  if (deptEl) deptEl.value = activeDraftParameters.department;
-  if (actEl) {
-    if (activeDraftParameters.action === "Flag for review") actEl.value = "Flag for review";
-    else if (activeDraftParameters.action === "Reject") actEl.value = "Reject";
-    else actEl.value = "Auto-approve";
+  // Map category values to select options
+  if (catEl) {
+    const val = activeDraftParameters.category;
+    if (val.includes("Meals")) catEl.value = "Meals";
+    else if (val.includes("Travel")) catEl.value = "Travel";
+    else if (val.includes("SaaS") || val.includes("Software")) catEl.value = "SaaS";
+    else if (val.includes("Fuel")) catEl.value = "Fuel";
+    else if (val.includes("Hotel")) catEl.value = "Hotel";
+    else catEl.value = "Meals"; // fallback
   }
+
+  if (thEl) thEl.value = activeDraftParameters.threshold;
+
+  if (routesEl) {
+    // Map department to Routes To: CFO, CEO, Department Head, Reporting Manager
+    const dept = activeDraftParameters.department;
+    if (dept === "CEO") routesEl.value = "CEO";
+    else if (dept === "CFO") routesEl.value = "CFO";
+    else if (dept === "Engineering" || dept === "Operations" || dept === "Sales" || dept === "Marketing") routesEl.value = "Department Head";
+    else routesEl.value = "Reporting Manager";
+  }
+
+  if (channelEl) {
+    // Map alert channel based on category/preset defaults
+    const cat = activeDraftParameters.category.toLowerCase();
+    if (cat.includes("travel") || cat.includes("meals")) {
+      channelEl.value = "WhatsApp";
+    } else if (cat.includes("saas")) {
+      channelEl.value = "Email";
+    } else {
+      channelEl.value = "Slack";
+    }
+  }
+
   if (slaEl) slaEl.value = activeDraftParameters.sla;
+
+  if (autoEl) {
+    // Set auto checked based on action outcome (Flag/Reject mean not auto-approved)
+    const act = activeDraftParameters.action;
+    autoEl.checked = (act !== "Reject" && act !== "Flag for review");
+  }
 
   showToast("AI parameters successfully loaded to Policy Creator.", "success");
   
@@ -6088,7 +6640,7 @@ function importDraftPolicy() {
   cancelDraftPolicy();
 
   // Highlight fields in green momentarily for feedback!
-  [catEl, thEl, deptEl, actEl, slaEl].forEach(el => {
+  [catEl, thEl, routesEl, channelEl, slaEl, autoEl].forEach(el => {
     if (el) {
       const origBorder = el.style.borderColor;
       el.style.borderColor = "var(--success)";
@@ -6143,5 +6695,2127 @@ function showRequestAccessToast(e) {
   e.preventDefault();
   showToast("Access request submitted. Our workspace admin will contact you.", "success");
 }
+
+// --- CFO Desk UI Helpers & Resolution Logic ---
+let resolvedTaxFilings = new Set();
+
+function resolveTaxFiling(key) {
+  if (resolvedTaxFilings.has(key)) return;
+  resolvedTaxFilings.add(key);
+
+  let message = "Tax obligation processed successfully.";
+  let auditLabel = "Process Tax Obligation";
+  let auditDetails = "";
+
+  const isUk = activeEntity === 'uk_ltd';
+
+  if (key === "tds-may") {
+    message = isUk ? "Form PAYE Income Tax filing submitted successfully to HMRC." : "Form 24Q TDS filing submitted successfully to government portal via Tide Tax Gateway.";
+    auditLabel = isUk ? "File PAYE Income Tax (May 2026)" : "File Form 24Q TDS (May 2026)";
+    auditDetails = isUk ? "Amount: £4,130 | Gateway: Tide HMRC Gateway" : "Amount: ₹4.13 L | Gateway: Tide Tax Clearing";
+  } else if (key === "pf-may") {
+    message = isUk ? "May 2026 Pension Auto-Enrolment contribution routed successfully." : "May 2026 Provident Fund contribution routed successfully via IMPS Direct Bank Node.";
+    auditLabel = isUk ? "File Pension Auto-Enrolment (May 2026)" : "File Provident Fund (May 2026)";
+    auditDetails = isUk ? "Amount: £3,190 | Gateway: Nest Pension Payout Node" : "Amount: ₹3.19 L | Gateway: IMPS Direct Bank Node";
+  } else if (key === "esi-may") {
+    message = isUk ? "May 2026 NHS Employer contribution submitted successfully." : "May 2026 Employee State Insurance contribution submitted successfully.";
+    auditLabel = isUk ? "File NHS Contribution (May 2026)" : "File ESI Contribution (May 2026)";
+    auditDetails = isUk ? "Amount: £984 | Gateway: Bank Direct Payouts" : "Amount: ₹98.4K | Gateway: Bank Direct Payouts";
+  } else if (key === "gst-may") {
+    message = isUk ? "May 2026 VAT Return filed successfully with HMRC." : "GST Liability return filed successfully via Tide Tax Clearing Gateway.";
+    auditLabel = isUk ? "File VAT Return (May 2026)" : "File GST Liability (May 2026)";
+    auditDetails = isUk ? "Amount: £12,440 | Gateway: HMRC VAT API" : "Amount: ₹12.44 L | Gateway: Tide Tax Clearing";
+  } else if (key === "pt-may") {
+    message = isUk ? "May 2026 Corp Tax (CT) estimation routed successfully." : "May 2026 Professional Tax contribution routed successfully.";
+    auditLabel = isUk ? "File Corp Tax (May 2026)" : "File Professional Tax (May 2026)";
+    auditDetails = isUk ? "Amount: £621 | Gateway: Bank Direct Payouts" : "Amount: ₹62.1K | Gateway: Bank Direct Payouts";
+  }
+
+  showToast(message, "success");
+  
+  // Log SOC2 audit ledger
+  generateAuditLog(
+    personaLabel(activePersona),
+    auditLabel,
+    auditDetails
+  );
+
+  // Re-render the tax table
+  renderTaxObligationsTable();
+}
+
+function toggleCfoCopilot() {
+  const drawer = document.getElementById("cfo-copilot-drawer");
+  if (!drawer) return;
+  const isClosed = drawer.style.transform === "translateX(100%)" || drawer.style.transform === "";
+  drawer.style.transform = isClosed ? "translateX(0)" : "translateX(100%)";
+}
+
+// Compliance AI Module
+let activeAuditDepth = 'summary';
+
+function setAuditDepth(level) {
+  activeAuditDepth = level;
+  ['summary', 'comprehensive', 'forensic'].forEach(l => {
+    const btn = document.getElementById(`depth-${l}`);
+    if (btn) {
+      if (l === level) {
+        btn.style.background = 'var(--success)';
+        btn.style.color = 'white';
+        btn.style.fontWeight = '700';
+      } else {
+        btn.style.background = 'transparent';
+        btn.style.color = 'var(--text-secondary)';
+        btn.style.fontWeight = 'normal';
+      }
+    }
+  });
+  showToast(`Audit depth level set to: ${level.toUpperCase()}`, 'neutral');
+}
+
+let compiledReportMarkdown = "";
+
+function runComplianceAiEngine() {
+  const framework = document.getElementById("compliance-ai-framework").value;
+  const customPrompt = document.getElementById("compliance-ai-focus").value;
+  const terminal = document.getElementById("compliance-ai-terminal-log");
+  const terminalStatus = document.getElementById("terminal-status");
+  const runBtn = document.getElementById("compliance-ai-run-btn");
+  const emptyState = document.getElementById("compliance-ai-preview-empty");
+  const contentState = document.getElementById("compliance-ai-preview-content");
+  
+  if (!terminal) return;
+  
+  // Disable button and change status
+  if (runBtn) {
+    runBtn.disabled = true;
+    runBtn.style.opacity = '0.6';
+    runBtn.innerText = '⚡ GENERATING REPORT...';
+  }
+  if (terminalStatus) {
+    terminalStatus.innerText = 'RUNNING';
+    terminalStatus.style.color = 'var(--warning)';
+  }
+  
+  // Hide preview content and show empty state
+  if (emptyState) emptyState.style.display = 'flex';
+  if (contentState) contentState.style.display = 'none';
+  
+  terminal.innerHTML = "";
+  
+  const entityName = activeEntity === 'uk_ltd' ? 'AetherLynx UK Ltd' : (activeEntity === 'india_llp' ? 'AetherLynx India LLP' : 'AetherLynx India Pvt Ltd');
+  
+  const steps = [
+    { text: `[INIT] Initializing Compliance AI Engine (v2.1) for framework: ${framework.toUpperCase()}...`, color: 'var(--text-disabled)' },
+    { text: `[READ] Sourcing live cockpit signals for active entity: ${entityName}...`, color: 'var(--text-secondary)' },
+    { text: `[CALC] Scanning workforce intelligence ledger: ${employeesList.length} employee nodes...`, color: 'var(--text-secondary)' },
+    { text: `[CALC] Scanning pending approvals queue: ${approvalQueue.length} items found...`, color: 'var(--text-secondary)' },
+    { text: `[AUDIT] Running statutory regression checks on ${framework} rules...`, color: '#f59e0b' },
+    { text: `[AUDIT] Cryptographic ledger chain trace: ${immutableAuditLogs.length} signatures verified.`, color: '#0ea5e9' },
+    { text: `[SOC2] Generating secure audit entry block...`, color: '#0ea5e9' },
+    { text: `[DONE] Report compilation successful. Integrity verified.`, color: 'var(--success)' }
+  ];
+  
+  let currentStep = 0;
+  
+  function printLog() {
+    if (currentStep < steps.length) {
+      const logDiv = document.createElement("div");
+      logDiv.innerText = steps[currentStep].text;
+      logDiv.style.color = steps[currentStep].color;
+      terminal.appendChild(logDiv);
+      terminal.scrollTop = terminal.scrollHeight;
+      currentStep++;
+      setTimeout(printLog, 300);
+    } else {
+      // Re-enable run button
+      if (runBtn) {
+        runBtn.disabled = false;
+        runBtn.style.opacity = '1';
+        runBtn.innerText = '⚡ EXECUTE SYSTEM AUDIT';
+      }
+      if (terminalStatus) {
+        terminalStatus.innerText = 'VERIFIED';
+        terminalStatus.style.color = 'var(--success)';
+      }
+      
+      // Compile Markdown
+      compiledReportMarkdown = compileComplianceMarkdownReport(framework, activeAuditDepth, customPrompt);
+      
+      // Register in SOC2 ledger
+      const eventId = `EV-${Math.floor(1000 + Math.random() * 9000)}`;
+      generateAuditLog(
+        personaLabel(activePersona),
+        `AI Compliance Audit Run (${framework})`,
+        JSON.stringify({ framework, depth: activeAuditDepth, eventId })
+      );
+      
+      // Update preview UI
+      const signature = immutableAuditLogs[0]?.signature || 'N/A';
+      const sigShort = signature.substring(0, 16).toUpperCase() + '...';
+      
+      const sigEl = document.getElementById("compliance-ai-ledger-sig");
+      if (sigEl) sigEl.innerText = `${eventId} // HASH: ${sigShort}`;
+      
+      const filenameEl = document.getElementById("compliance-ai-filename");
+      if (filenameEl) filenameEl.innerText = `AetherLynx_${framework}_Report_${activeAuditDepth.toUpperCase()}.md`;
+      
+      if (emptyState) emptyState.style.display = 'none';
+      if (contentState) {
+        contentState.style.display = 'block';
+        contentState.innerHTML = renderMarkdownToHtml(compiledReportMarkdown);
+      }
+      
+      showToast(`${framework} Audit Report Compiled Successfully.`, "success");
+    }
+  }
+  
+  printLog();
+}
+
+function compileComplianceMarkdownReport(framework, depth, focusPrompt) {
+  const entityName = activeEntity === 'uk_ltd' ? 'AetherLynx UK Ltd (London)' : (activeEntity === 'india_llp' ? 'AetherLynx India LLP (Mumbai)' : 'AetherLynx India Pvt Ltd (Delhi)');
+  const currencySymbol = activeEntity === 'uk_ltd' ? '£' : '₹';
+  const timestamp = new Date().toISOString().replace("T", " ").substring(0, 19);
+  
+  // Calculate active employee count
+  const totalEmployees = employeesList.length;
+  const activeEmployees = employeesList.filter(e => e.status === "Active").length;
+  
+  // Calculate pending approvals count
+  const pendingApprovalsCount = approvalQueue.length;
+  const flaggedApprovalsCount = approvalQueue.filter(a => a.status === 'FLAGGED').length;
+  
+  // Calculate MTD spend
+  const grossWagesMay = payrollPeriods.find(p => p.period === "May 2026")?.grossWages || 2523560;
+  const processedClaimsTotal = activeExpenses.filter(e => e.status === "Approved" || e.status === "Paid").reduce((sum, e) => sum + e.amount, 0);
+  const mtdSpend = grossWagesMay + processedClaimsTotal;
+  
+  let md = "";
+  
+  md += `# AUDITOR-GRADE COMPLIANCE REPORT · ${framework.toUpperCase()} AUDIT\n`;
+  md += `**ENTITY:** ${entityName}  \n`;
+  md += `**COMPILED AT:** ${timestamp} IST  \n`;
+  md += `**AUDIT LEVEL:** ${depth.toUpperCase()}  \n`;
+  md += `**AUDIT AGENT ID:** AL-AUDIT-${Math.floor(1000 + Math.random() * 9000)}  \n\n`;
+  
+  if (focusPrompt && focusPrompt.trim() !== "") {
+    md += `> **LEADERSHIP FOCUS DIRECTIVE:**  \n`;
+    md += `> *"${focusPrompt.trim()}"*  \n\n`;
+  }
+  
+  // Framework-specific sections
+  if (framework === "RBI") {
+    md += `## 1. EXECUTIVE SUMMARY\n`;
+    md += `This audit validates compliance against Reserve Bank of India (RBI) directives on Payment Aggregators, Salary Disbursement Gateways, and Capital Reserves.  \n\n`;
+    
+    md += `| Live Signal Checked | Diagnostic Status | Value / Configuration |\n`;
+    md += `| --- | --- | --- |\n`;
+    md += `| Primary Salary Gateway | COMPLIANT | Tide Bank API Gateway |\n`;
+    md += `| Monthly Wages Forecast | VERIFIED | ${currencySymbol}${(grossWagesMay / 100000).toFixed(2)} Lakhs |\n`;
+    md += `| Payout Gate Status | ACTIVE | Latency: 12ms (SLA OK) |\n`;
+    md += `| Capital Reserve Pool | VERIFIED | ${currencySymbol}82,450 Gratuity Reserve |\n\n`;
+    
+    if (depth !== "summary") {
+      md += `## 2. COMPLIANCE DETAIL & TESTING GAPS\n`;
+      md += `- **Payment Gateway Safeguards:** The Tide Bank API Gateway key is secured and rotation schedule is set to 90 days. Access tokens are hashed and encrypted.\n`;
+      md += `- **Remittance Guidelines:** Total salary disbursements are within daily capital reserve limits. Gross monthly wage operations match statutory ledgers.\n`;
+      md += `- **Operational Gaps:** Verified EPF contributions against basic wage caps. No anomalous capital drains detected on current disbursement pools.\n\n`;
+    }
+    if (depth === "forensic") {
+      md += `## 3. FORENSIC LINE-ITEM LOG TRACES\n`;
+      md += `- [GATEWAY] Tide API handshake: Success \`HTTP 200\` at 2026-06-01 10:00:00.\n`;
+      md += `- [LEDGER] SHA-256 Hashing checks verified back to genesis signature.\n`;
+      md += `- [COMP-AUDIT] Basic Salary cap limits verified against Provident Fund statutory ceilings.\n\n`;
+    }
+  } 
+  else if (framework === "SEBI") {
+    md += `## 1. EXECUTIVE SUMMARY\n`;
+    md += `This report details compliance under SEBI (LODR) Regulations, Corporate Governance, and Equity Control limits.  \n\n`;
+    
+    md += `| Board Composition Check | Current Count | Status |\n`;
+    md += `| --- | --- | --- |\n`;
+    md += `| Total Active Staff Nodes | ${totalEmployees} Staff | CALIBRATED |\n`;
+    md += `| Active Executive Directors | 2 Directors | PRIYA PATEL / SIDDHARTH RAO |\n`;
+    md += `| Approvals Queue Threshold | ${pendingApprovalsCount} Items | REVIEW REQUIRED |\n`;
+    md += `| Insider Trade Control Gate | ACTIVE | Strict Lockouts Enabled |\n\n`;
+    
+    if (depth !== "summary") {
+      md += `## 2. CORPORATE GOVERNANCE PROTOCOLS\n`;
+      md += `- **Equity and ESOP Controls:** ESOP vesting schedules are synchronized with centralized ledger records. Compensation limits are locked under strict board approval guidelines.\n`;
+      md += `- **Board Approvals Audit:** Centralized approvals queue contains ${pendingApprovalsCount} open requests. All engineering calibrations are routed to Priya Patel (VP Engineering).\n`;
+      md += `- **Disclosures:** Insider stock and option grants require dual-signature authorization from Siddharth Rao and Priya Patel.\n\n`;
+    }
+    if (depth === "forensic") {
+      md += `## 3. FORENSIC BOARD SIGNATURE TRACES\n`;
+      md += `- [INSIDER] Checking stock grants vesting pools: Locked.\n`;
+      md += `- [RBAC] Access to ESOP tables restricted to Admin role.\n`;
+      md += `- [LOG] Dual-approval event EV-9402 cryptographic token matched: Verified.\n\n`;
+    }
+  }
+  else if (framework === "PMLA") {
+    md += `## 1. EXECUTIVE SUMMARY\n`;
+    md += `Validation of Anti-Money Laundering (AML) protocols and Prevention of Money Laundering Act (PMLA) controls.  \n\n`;
+    
+    md += `| AML Parameter Checked | Diagnostic Metric | Status |\n`;
+    md += `| --- | --- | --- |\n`;
+    md += `| Flagged High-Value Transactions | ${flaggedApprovalsCount} Flagged Claims | WARNING | \n`;
+    md += `| Missing KYC Documents | ${missingDocuments.length} Missing | RESOLUTION REQUIRED | \n`;
+    md += `| Transaction Volume Threshold | ${currencySymbol}1,0,0,000 Cap | ACTIVE | \n`;
+    md += `| Audited Log Signature Chains | ${immutableAuditLogs.length} Verified | SECURED | \n\n`;
+    
+    md += `> **AML WARNING TRIGGER:** There are ${flaggedApprovalsCount} transactions flagged for high variance, including expense claims exceeding standard threshold limits. Immediate manual audit is advised.  \n\n`;
+    
+    if (depth !== "summary") {
+      md += `## 2. SUSPICIOUS TRANSACTION DETAILS & KYC AUDIT\n`;
+      md += `- **KYC Incompleteness:** A total of ${missingDocuments.length} staff members have pending documents (missing Aadhaar, PAN or Form 12B details). Recommendations: Dispatch WhatsApp auto-resolver links to AL-003, AL-005, etc.\n`;
+      md += `- **Suspicious Approvals Checks:** Checked claims against PMLA threshold limits. Suspicious activity checks verify that no claims bypass the double-approval check.\n`;
+      md += `- **Audit Trace:** Hashing mechanisms block edits to historical records, preventing modifications of transaction journals.\n\n`;
+    }
+    if (depth === "forensic") {
+      md += `## 3. SUSPICIOUS PAYMENTS TRANSACTION AUDITS\n`;
+      activeExpenses.forEach(exp => {
+        if (exp.status === "Pending" && exp.amount > 100000) {
+          md += `- [FLAGGED] ${exp.employeeName} - ${exp.category} - ${currencySymbol}${exp.amount} is currently flagged.  \n`;
+        }
+      });
+      md += `- [LOG] AML verification checks performed on all pending records.  \n\n`;
+    }
+  }
+  else if (framework === "FEMA") {
+    md += `## 1. EXECUTIVE SUMMARY\n`;
+    md += `Foreign Exchange Management Act (FEMA) compliance status for international transactions and cross-border salary remittances.  \n\n`;
+    
+    md += `| Live FEMA Controls | Metric | Status |\n`;
+    md += `| --- | --- | --- |\n`;
+    md += `| Cross-Border Payments Route | UK-India Remittance | ACTIVE |\n`;
+    md += `| Local Entity Base | ${entityName} | VERIFIED |\n`;
+    md += `| Currency System Currency | ${currencySymbol} Symbol | ACTIVE |\n`;
+    md += `| LRS Limit Allocation | Limit Unused | SECURED |\n\n`;
+    
+    if (depth !== "summary") {
+      md += `## 2. INWARD & OUTWARD REMITTANCE CONTROLS\n`;
+      md += `- **Cross-Border Payouts:** Cross-border transfer rates match commercial banking spreads via Tide API Gateway.\n`;
+      md += `- **Dual Residency Checks:** UK subsidiary transactions are logged under HMRC regulations and mapped into the dual-ledger database. Outward corporate transfers verify LRS boundaries.\n`;
+      md += `- **Statutory Filings:** FEMA returns are scheduled for quarterly filings. Export/import data processing matches tax thresholds.\n\n`;
+    }
+    if (depth === "forensic") {
+      md += `## 3. FORENSIC FOREX EVENT LOGS\n`;
+      md += `- [TRANS-LOG] Entity currency state: ${activeEntity === 'uk_ltd' ? 'GBP operations active' : 'INR operations active'}.\n`;
+      md += `- [AUDIT] Inward remittance trace code FIRC-3920 completed successfully.\n\n`;
+    }
+  }
+  else if (framework === "Basel III") {
+    md += `## 1. EXECUTIVE SUMMARY\n`;
+    md += `Capital Adequacy and Liquidity standards auditing under the Basel III Framework guidelines.  \n\n`;
+    
+    const estCAR = 18.2;
+    md += `| Capital and Liquidity Metrics | Current Value | Basel III Target |\n`;
+    md += `| --- | --- | --- |\n`;
+    md += `| Est. Capital Adequacy Ratio (CAR) | ${estCAR}% | > 11.5% (Compliant) |\n`;
+    md += `| Liquidity Coverage Ratio (LCR) | 280% | > 100% (Compliant) |\n`;
+    md += `| Core Capital Reserves | ${currencySymbol}82,450 Gratuity Pool | OK |\n`;
+    md += `| Net Stable Funding Ratio (NSFR) | 125% | > 100% (Compliant) |\n\n`;
+    
+    if (depth !== "summary") {
+      md += `## 2. RISK WEIGHTED ASSET & EXPOSURE ANALYSIS\n`;
+      md += `- **Capital Adequacy:** Capital reserves exceed required regulatory minimum benchmarks. Core liquidity matches short-term operational burn rates.\n`;
+      md += `- **Operational Risk Management:** Controls include daily ledger audits. All pending transactions are mapped into the SOC2 cryptographically signed table.\n`;
+      md += `- **Leverage Ratio:** Current leverage remains stable under debt-to-equity caps.\n\n`;
+    }
+    if (depth === "forensic") {
+      md += `## 3. FORENSIC RISK DIAGNOSTICS\n`;
+      md += `- [RISK] Hashing calculation logs confirm asset values.\n`;
+      md += `- [LIQUIDITY] Simulated stress testing: System remains operational under 60-day payout freeze.\n\n`;
+    }
+  }
+  else if (framework === "GST") {
+    md += `## 1. EXECUTIVE SUMMARY\n`;
+    md += `Indirect Tax compliance auditing covering GSTIN registrations, Input Tax Credit (ITC), and returns filings.  \n\n`;
+    
+    md += `| Live GST Indicators | Metric Value | Regulatory Due Date |\n`;
+    md += `| --- | --- | --- |\n`;
+    md += `| Next GST Filing Period | May 2026 Return | 2026-06-20 (DUE) |\n`;
+    md += `| GSTIN Matching Success | 100% Checked | OK |\n`;
+    md += `| Monthly Ledger Value | ${currencySymbol}${(mtdSpend/100000).toFixed(2)} L | VERIFIED |\n`;
+    md += `| Valid Input Tax Credit (ITC) | ${currencySymbol}1.12 L | VERIFIED |\n\n`;
+    
+    if (depth !== "summary") {
+      md += `## 2. RECONCILIATION & GSTIN INTEGRITY\n`;
+      md += `- **GSTIN Registrations:** Vendor invoices contain verified GSTIN keys. Automated regex verification matches standard format standards.\n`;
+      md += `- **Filing Calendar:** Next return is due on 2026-06-20. Data formatting matches GSTR-1 requirements.\n`;
+      md += `- **Reconciliation:** All business expense transactions are reconciled against input tax categories to secure input tax claims.\n\n`;
+    }
+    if (depth === "forensic") {
+      md += `## 3. FORENSIC TAX TRANSACTION JOURNAL\n`;
+      activeExpenses.forEach(exp => {
+        if (exp.gstin && exp.gstin !== "N/A") {
+          md += `- [ITC] Reconciled transaction: ${exp.employeeName} - ${exp.category} - ${currencySymbol}${exp.amount} (GSTIN: ${exp.gstin}).  \n`;
+        }
+      });
+      md += `- [DATE] Return schedules confirmed for GSTR-3B filings.\n\n`;
+    }
+  }
+  else if (framework === "Companies Act") {
+    md += `## 1. EXECUTIVE SUMMARY\n`;
+    md += `Corporate Governance and Statutory records audit under the Companies Act, 2013.  \n\n`;
+    
+    md += `| Governance Metrics | Configuration | Status |\n`;
+    md += `| --- | --- | --- |\n`;
+    md += `| Active Board Directors | 2 (Siddharth Rao, Priya Patel) | COMPLIANT |\n`;
+    md += `| Digital Twin Auditing | Active Org Graph | VERIFIED |\n`;
+    md += `| Share Capital Ledger | Vesting Active | SECURED |\n`;
+    md += `| Annual Filings Schedule | Scheduled | OK |\n\n`;
+    
+    if (depth !== "summary") {
+      md += `## 2. STATUTORY DOCUMENTATION & POLICIES\n`;
+      md += `- **Corporate Governance:** Digital Twin organizational graph tracks employee structure. Node count is checked for reporting discrepancies.\n`;
+      md += `- **Statutory Audit Calendar:** Annual general meetings (AGM) and board filings match requirements.\n`;
+      md += `- **Director Declarations:** Board decisions are logged in the immutable SOC2 audit trail.\n\n`;
+    }
+    if (depth === "forensic") {
+      md += `## 3. FORENSIC NODE AND REGISTRY CHECKS\n`;
+      md += `- [COMP-ACT] Checking corporate node graph hierarchy. All nodes have verified managers.\n`;
+      md += `- [LEDGER] Verified meeting resolution signatures.\n\n`;
+    }
+  }
+  else if (framework === "DPDP") {
+    md += `## 1. EXECUTIVE SUMMARY\n`;
+    md += `Compliance audit under the Digital Personal Data Protection (DPDP) Act, 2023.  \n\n`;
+    
+    md += `| DPDP Controls Checked | Diagnostic Status | Value |\n`;
+    md += `| --- | --- | --- |\n`;
+    md += `| Aadhaar/PAN Encryption | COMPLIANT | AES-256 (Hashing Active) |\n`;
+    md += `| Consent Manager Logs | ACTIVE | System Database Logs |\n`;
+    md += `| Personal Data Access | RESTRICTED | RBAC Active (Salary Masked) |\n`;
+    md += `| Data Localization | Grounded in Delhi/Mumbai | VERIFIED |\n\n`;
+    
+    if (depth !== "summary") {
+      md += `## 2. PRIVACY CONTROLS & RBAC ENFORCEMENT\n`;
+      md += `- **Data Minimization:** Salary columns and Aadhaar numbers are masked for non-compliance personas (Directors, Managers, Employees).\n`;
+      md += `- **Consent Lifecycle:** Staff onboarding forms utilize standard privacy consent checklists.\n`;
+      md += `- **Data Protection Officers:** Siddharth Rao acts as primary DPO. Data leakage risks are audited via login audits.\n\n`;
+    }
+    if (depth === "forensic") {
+      md += `## 3. FORENSIC DATA ACCESS LOG TRACES\n`;
+      md += `- [PRIVACY] Masked compensation check for persona: ${activePersona}.\n`;
+      md += `- [ENCRYPTION] Hashing checks confirm PAN verification is encrypted.\n\n`;
+    }
+  }
+  else if (framework === "FATCA") {
+    md += `## 1. EXECUTIVE SUMMARY\n`;
+    md += `Compliance auditing under the Foreign Account Tax Compliance Act (FATCA) and Common Reporting Standard (CRS).  \n\n`;
+    
+    md += `| Live Tax Residency Controls | Status | Configuration |\n`;
+    md += `| --- | --- | --- |\n`;
+    md += `| Subsidiary Accounts Checked | UK Ltd Account | COMPLIANT |\n`;
+    md += `| Dual Tax Residency Disclosures | 100% Collected | VERIFIED |\n`;
+    md += `| IRS Filing Form 8966 Status | Ready | OK |\n`;
+    md += `| Cross-Border Payroll Audit | Tide Gateway synced | VERIFIED |\n\n`;
+    
+    if (depth !== "summary") {
+      md += `## 2. DUAL-TAX RESIDENCY & TAX DISCLOSURES\n`;
+      md += `- **Foreign Assets Disclosure:** Verified that foreign bank accounts of AetherLynx UK Ltd are fully declared under IRS standards.\n`;
+      md += `- **Tax Residency Certification:** Central employee databases track dual-tax status.\n`;
+      md += `- **CRS Integration:** Customer and employee tax country codes are verified.\n\n`;
+    }
+    if (depth === "forensic") {
+      md += `## 3. FORENSIC IRS DISCLOSURE JOURNAL\n`;
+      md += `- [FATCA] Foreign asset tracking check: Compliant. No accounts exceed reporting limits.  \n`;
+      md += `- [CRS] Country code scans: 100% clean.  \n\n`;
+    }
+  }
+  
+  // Footer / Signing Block
+  md += `***\n\n`;
+  md += `### AUDIT BLOCKCHAIN CERTIFICATION\n`;
+  const signature = immutableAuditLogs.length > 0 ? immutableAuditLogs[0].signature : "0000000000000000000000000000000000000000000000000000000000000000";
+  md += `- **SOC2 Cryptographic Hash:** \`${signature}\`  \n`;
+  md += `- **Lead Auditor Persona:** ${personaLabel(activePersona)}  \n`;
+  md += `- **Signing Status:** CERTIFIED SECURE AND INTEGRITY ASSURED  \n\n`;
+  md += `**[AETHERLYNX COGNITIVE COMPLIANCE ENGINE]**\n`;
+  
+  return md;
+}
+
+function copyComplianceMarkdown() {
+  if (!compiledReportMarkdown) {
+    showToast("No compiled report to copy. Run the engine first.", "neutral");
+    return;
+  }
+  navigator.clipboard.writeText(compiledReportMarkdown).then(() => {
+    showToast("Report Markdown copied to clipboard.", "success");
+  }).catch(err => {
+    showToast("Failed to copy report to clipboard.", "danger");
+  });
+}
+
+function exportComplianceMarkdown() {
+  if (!compiledReportMarkdown) {
+    showToast("No compiled report to export. Run the engine first.", "neutral");
+    return;
+  }
+  const framework = document.getElementById("compliance-ai-framework").value;
+  const element = document.createElement("a");
+  const file = new Blob([compiledReportMarkdown], { type: 'text/markdown' });
+  element.href = URL.createObjectURL(file);
+  element.download = `AetherLynx_${framework}_Report_${activeAuditDepth.toUpperCase()}_${new Date().toISOString().substring(0, 10)}.md`;
+  document.body.appendChild(element);
+  element.click();
+  document.body.removeChild(element);
+  showToast("Markdown report download initiated.", "success");
+}
+
+function renderMarkdownToHtml(md) {
+  let html = md;
+  
+  // Split by lines to parse tables easily
+  const lines = html.split('\n');
+  let inTable = false;
+  let tableRows = [];
+  let resultLines = [];
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    
+    if (line.startsWith('|') && line.endsWith('|')) {
+      if (!inTable) {
+        inTable = true;
+        tableRows = [];
+      }
+      
+      // Skip separator line e.g. | --- | --- |
+      if (line.includes('---')) {
+        continue;
+      }
+      
+      // Parse columns
+      const cols = line.split('|').map(c => c.trim()).filter((c, idx, arr) => idx > 0 && idx < arr.length - 1);
+      tableRows.push(cols);
+    } else {
+      if (inTable) {
+        // Render table
+        let tableHtml = `<table style="width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 11px;">`;
+        tableRows.forEach((row, rowIdx) => {
+          const tag = rowIdx === 0 ? 'th' : 'td';
+          const rowStyle = rowIdx === 0 
+            ? `border-bottom: 2px solid var(--border-divider); font-weight: 700; text-align: left; padding: 8px; background: rgba(255,255,255,0.01); color: var(--text-secondary); text-transform: uppercase; font-family: var(--font-mono), monospace; font-size: 9px;`
+            : `border-bottom: 1px solid var(--border-divider); padding: 8px; color: var(--text-primary); font-family: var(--font-sans);`;
+          
+          tableHtml += `<tr style="${rowIdx % 2 === 1 ? 'background: rgba(255,255,255,0.005);' : ''}">`;
+          row.forEach(col => {
+            tableHtml += `<${tag} style="${rowStyle}">${col}</${tag}>`;
+          });
+          tableHtml += `</tr>`;
+        });
+        tableHtml += `</table>`;
+        resultLines.push(tableHtml);
+        inTable = false;
+      }
+      
+      resultLines.push(lines[i]);
+    }
+  }
+  
+  if (inTable) {
+    let tableHtml = `<table style="width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 11px;">`;
+    tableRows.forEach((row, rowIdx) => {
+      const tag = rowIdx === 0 ? 'th' : 'td';
+      const rowStyle = rowIdx === 0 
+        ? `border-bottom: 2px solid var(--border-divider); font-weight: 700; text-align: left; padding: 8px; background: rgba(255,255,255,0.01); color: var(--text-secondary); text-transform: uppercase; font-family: var(--font-mono), monospace; font-size: 9px;`
+        : `border-bottom: 1px solid var(--border-divider); padding: 8px; color: var(--text-primary); font-family: var(--font-sans);`;
+      
+      tableHtml += `<tr style="${rowIdx % 2 === 1 ? 'background: rgba(255,255,255,0.005);' : ''}">`;
+      row.forEach(col => {
+        tableHtml += `<${tag} style="${rowStyle}">${col}</${tag}>`;
+      });
+      tableHtml += `</tr>`;
+    });
+    tableHtml += `</table>`;
+    resultLines.push(tableHtml);
+  }
+  
+  html = resultLines.join('\n');
+  
+  // Replace headers
+  html = html.replace(/^#\s+(.+)$/gm, '<h1 style="font-family: var(--font-sans); font-size: 16px; border-bottom: 1px solid var(--border-divider); padding-bottom: 6px; margin-top: 18px; margin-bottom: 12px; font-weight: 700; color: var(--text-primary); text-transform: uppercase;">$1</h1>');
+  html = html.replace(/^##\s+(.+)$/gm, '<h2 style="font-family: var(--font-sans); font-size: 13px; margin-top: 16px; margin-bottom: 8px; font-weight: 700; color: var(--success); text-transform: uppercase;">$1</h2>');
+  html = html.replace(/^###\s+(.+)$/gm, '<h3 style="font-family: var(--font-sans); font-size: 11px; margin-top: 14px; margin-bottom: 6px; font-weight: 700; color: var(--text-primary);">$1</h3>');
+  
+  // Replace blockquotes
+  html = html.replace(/^>\s+(.+)$/gm, '<blockquote style="border-left: 3px solid var(--success); padding: 8px 12px; margin: 12px 0; background: rgba(16, 185, 129, 0.03); color: var(--text-secondary); border-radius: 2px; line-height: 1.4; font-family: var(--font-sans);">$1</blockquote>');
+  
+  // Bold and italic
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  
+  // Replace horizontal rule
+  html = html.replace(/^\*\*\*$/gm, '<hr style="border: 0; border-top: 1px solid var(--border-divider); margin: 16px 0;">');
+  html = html.replace(/^---$/gm, '<hr style="border: 0; border-top: 1px solid var(--border-divider); margin: 16px 0;">');
+  
+  // Code blocks (inline and full)
+  html = html.replace(/`(.*?)`/g, '<code style="font-family: var(--font-mono), monospace; font-size: 10px; background: rgba(0,0,0,0.15); padding: 2px 4px; border-radius: 2px; color: var(--warning);">$1</code>');
+  
+  // Replace double spaces and carriage returns
+  html = html.replace(/  \n/g, '<br>');
+  html = html.replace(/\n\n/g, '<br><br>');
+  
+  return html;
+}
+
+// H. Settings Cockpit & Services Configuration
+// ==========================================================================
+
+function filterSettingsCards() {
+  const query = document.getElementById("settings-search-input").value.toLowerCase().trim();
+  
+  // Filter Top Row Category Cards
+  const topCards = document.querySelectorAll("#settings-top-grid .card");
+  topCards.forEach(card => {
+    const title = card.querySelector("h4")?.innerText.toLowerCase() || "";
+    const desc = card.querySelector("p")?.innerText.toLowerCase() || "";
+    if (title.includes(query) || desc.includes(query)) {
+      card.style.display = "flex";
+    } else {
+      card.style.display = "none";
+    }
+  });
+
+  // Filter Services Grid
+  const serviceCards = document.querySelectorAll("#settings-services-grid .card");
+  serviceCards.forEach(card => {
+    const title = card.querySelector("h5")?.innerText.toLowerCase() || "";
+    const desc = card.querySelector("p")?.innerText.toLowerCase() || "";
+    if (title.includes(query) || desc.includes(query)) {
+      card.style.display = "flex";
+    } else {
+      card.style.display = "none";
+    }
+  });
+}
+
+function openMarketplaceModal() {
+  const modal = document.getElementById("settings-marketplace-modal");
+  if (modal) {
+    modal.style.display = "flex";
+    generateAuditLog(
+      personaLabel(activePersona),
+      "Access Settings Marketplace",
+      "Opened Third-Party Integrations Marketplace dashboard"
+    );
+  }
+}
+
+function closeMarketplaceModal() {
+  const modal = document.getElementById("settings-marketplace-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function openDeveloperSpaceModal() {
+  const modal = document.getElementById("settings-developer-modal");
+  if (modal) {
+    modal.style.display = "flex";
+    generateAuditLog(
+      personaLabel(activePersona),
+      "Access Developer Space",
+      "Opened Developer Credentials Space panel"
+    );
+  }
+}
+
+function closeDeveloperSpaceModal() {
+  const modal = document.getElementById("settings-developer-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function toggleKeyVisibility(id) {
+  const input = document.getElementById(id);
+  if (!input) return;
+  const btn = input.nextElementSibling;
+  if (input.type === "password") {
+    input.type = "text";
+    if (btn) btn.innerText = "Hide";
+    generateAuditLog(
+      personaLabel(activePersona),
+      "Reveal Credentials Key",
+      `Revealed plaintext developer key: ${id}`
+    );
+  } else {
+    input.type = "password";
+    if (btn) btn.innerText = "Show";
+  }
+}
+
+function regenerateApiKey(type) {
+  if (type === 'tide') {
+    const input = document.getElementById("dev-tide-key");
+    if (input) {
+      const rand = Math.random().toString(36).substring(2, 10).toUpperCase();
+      const newVal = `tide_api_live_k8s_9023_aetherlynx_${rand}_cleared`;
+      const oldVal = input.value;
+      input.value = newVal;
+      showToast("Tide Bank Clearing Node API Key rotated successfully.", "success");
+      generateAuditLog(
+        personaLabel(activePersona),
+        "Regenerate Tide Bank API Key",
+        `Rotated Tide Bank Integration API Key (old: ...${oldVal.substring(oldVal.length - 8)}, new: ...${newVal.substring(newVal.length - 8)})`
+      );
+    }
+  } else if (type === 'thrive') {
+    const input = document.getElementById("dev-thrive-key");
+    if (input) {
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const rand2 = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const newVal = `AETH-THRIVE-${rand}-${rand2}`;
+      const oldVal = input.value;
+      input.value = newVal;
+      showToast("Thrive Storefront OAuth Token rotated successfully.", "success");
+      generateAuditLog(
+        personaLabel(activePersona),
+        "Regenerate Thrive OAuth Token",
+        `Rotated Thrive Storefront OAuth Token (old: ...${oldVal.substring(oldVal.length - 4)}, new: ...${newVal.substring(newVal.length - 4)})`
+      );
+    }
+  }
+}
+
+function openAddServiceModal() {
+  const modal = document.getElementById("settings-add-service-modal");
+  if (modal) modal.style.display = "flex";
+}
+
+function closeAddServiceModal() {
+  const modal = document.getElementById("settings-add-service-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function submitAddService() {
+  const nameInput = document.getElementById("add-service-name");
+  const descInput = document.getElementById("add-service-desc");
+  const colorSelect = document.getElementById("add-service-color");
+  
+  if (!nameInput || !descInput || !colorSelect) return;
+  
+  const name = nameInput.value.trim();
+  const desc = descInput.value.trim();
+  const color = colorSelect.value;
+  
+  if (!name || !desc) {
+    showToast("Please enter both Service Name and Description.", "danger");
+    return;
+  }
+  
+  const grid = document.getElementById("settings-services-grid");
+  if (grid) {
+    const cardId = `settings-service-${name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+    const cardHtml = `
+      <div class="card settings-service-card settings-card-interactive" id="${cardId}" onclick="showToast('${name} settings page is currently active & online.', 'success')" style="padding: 16px; background-color: var(--bg-l2); border: var(--border-card); border-radius: 4px; cursor: pointer; display: flex; flex-direction: column; gap: 8px; min-height: 120px;">
+        <div style="width: 24px; height: 24px; border-radius: 4px; background: ${color}1a; border: 1px solid ${color}33; display: flex; align-items: center; justify-content: center; color: ${color};">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path><circle cx="12" cy="12" r="4"></circle></svg>
+        </div>
+        <h5 style="margin: 4px 0 2px 0; font-size: 12px; font-weight: 700; color: var(--text-primary);">${name}</h5>
+        <p style="margin: 0; font-size: 10px; color: var(--text-secondary); line-height: 1.4;">${desc}</p>
+      </div>
+    `;
+    grid.insertAdjacentHTML("beforeend", cardHtml);
+    
+    // Log to SOC2 Audit Ledger
+    generateAuditLog(
+      personaLabel(activePersona),
+      "Create Settings Service",
+      `Created custom settings service "${name}" (color: ${color}, description: ${desc})`
+    );
+    
+    showToast(`Created custom service: ${name}`, "success");
+    
+    // Clear inputs and close
+    nameInput.value = "";
+    descInput.value = "";
+    closeAddServiceModal();
+  }
+}
+
+// I. Advanced Rewards & Recognition Sub-tab Controllers
+// ==========================================================================
+
+function switchRewardsTab(tabName) {
+  if (tabName === 'admin' && activePersona !== 'superadmin' && activePersona !== 'hr') {
+    showToast("Access Denied: Budgets and Admin view is restricted to HR and Super Admins.", "danger");
+    return;
+  }
+
+  activeRewardsTab = tabName;
+
+  // Update Tab Button Active State
+  const tabs = ['shop', 'wall', 'campaigns', 'admin'];
+  tabs.forEach(t => {
+    const btn = document.getElementById(`btn-rewards-${t}`);
+    const panel = document.getElementById(`rewards-tab-${t}-content`);
+    if (btn) {
+      if (t === tabName) btn.classList.add("active");
+      else btn.classList.remove("active");
+    }
+    if (panel) {
+      if (t === tabName) {
+        panel.style.display = "flex";
+      } else {
+        panel.style.display = "none";
+      }
+    }
+  });
+
+  // Refresh Content
+  if (tabName === 'shop') {
+    populateTransferRecipientDropdown();
+    renderRewardsCatalog();
+    renderRewardsLedger();
+  } else if (tabName === 'wall') {
+    populateRecipientDropdown();
+    renderSocialWall();
+  } else if (tabName === 'campaigns') {
+    renderRewardsLeaderboard();
+    renderIncentiveCampaigns();
+    updateUserTierInfo();
+  } else if (tabName === 'admin') {
+    renderAdminBudgetsTable();
+    updateAdminAnalytics();
+    renderAdminCatalogTable();
+    renderRewardsApprovalsQueue();
+    renderAnalyticsCharts();
+  }
+}
+
+function populateRecipientDropdown() {
+  const select = document.getElementById("shoutout-recipient");
+  if (!select) return;
+  select.innerHTML = "";
+  
+  const selfId = getActiveEmployeeId();
+  employeesList.forEach(emp => {
+    if (emp.id !== selfId) {
+      const opt = document.createElement("option");
+      opt.value = emp.id;
+      opt.innerText = `${emp.name} (${emp.id} - ${emp.role})`;
+      select.appendChild(opt);
+    }
+  });
+}
+
+function renderSocialWall() {
+  const container = document.getElementById("social-wall-posts-container");
+  if (!container) return;
+  container.innerHTML = "";
+  
+  const countEl = document.getElementById("wall-posts-count");
+  if (countEl) countEl.innerText = `${socialWallPosts.length} SHOUTOUTS`;
+  
+  const badgeIcons = {
+    champion: "🌟",
+    innovator: "🚀",
+    collaborator: "🤝",
+    brainiac: "💡",
+    shield: "🛡️"
+  };
+  
+  const themeStyles = {
+    classic: "background-color: var(--bg-l3); border: var(--border-card);",
+    emerald: "background: linear-gradient(135deg, var(--bg-l3), rgba(16, 185, 129, 0.08)); border: 1px solid rgba(16, 185, 129, 0.3); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.05);",
+    amethyst: "background: linear-gradient(135deg, var(--bg-l3), rgba(139, 92, 246, 0.08)); border: 1px solid rgba(139, 92, 246, 0.3); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.05);"
+  };
+
+  socialWallPosts.forEach(post => {
+    const div = document.createElement("div");
+    div.className = "card";
+    const themeStyle = themeStyles[post.theme] || themeStyles.classic;
+    div.style.cssText = `padding: 12px; border-radius: 4px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; ${themeStyle}`;
+    
+    const senderInit = post.sender.split(' ').map(n=>n[0]).join('');
+    const recipInit = post.recipient.split(' ').map(n=>n[0]).join('');
+    const icon = badgeIcons[post.badge] || "🌟";
+
+    div.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 6px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 24px; height: 24px; border-radius: 50%; background: var(--bg-l4); border: 1px solid var(--border-card); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: bold; color: var(--accent);">${senderInit}</div>
+          <span style="color: var(--text-secondary);">From <strong>${post.sender}</strong> to <strong>${post.recipient}</strong></span>
+          <div style="width: 24px; height: 24px; border-radius: 50%; background: var(--bg-l4); border: 1px solid var(--border-card); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: bold; color: var(--success);">${recipInit}</div>
+        </div>
+        <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">${post.date}</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px; padding: 2px 0;">
+        <span style="font-size: 14px;">${icon}</span>
+        <span style="font-family: var(--font-mono), monospace; font-weight: 700; color: var(--success); text-transform: uppercase; letter-spacing: 0.05em;">${post.badgeName} BADGE</span>
+      </div>
+      <p style="margin: 0; color: var(--text-primary); line-height: 1.4; font-style: italic;">"${post.message}"</p>
+      <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 2px;">
+        <button class="btn btn-secondary btn-dense" onclick="likeShoutoutPost('${post.id}')" style="font-size: 9px; padding: 2px 8px; height: 20px; display: flex; align-items: center; gap: 4px; font-family: 'Times New Roman', serif;">
+          Appreciate 👍 <span>(${post.likes})</span>
+        </button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function likeShoutoutPost(postId) {
+  const post = socialWallPosts.find(p => p.id === postId);
+  if (post) {
+    post.likes++;
+    renderSocialWall();
+    showToast(`Appreciation sent to ${post.recipient}!`, "success");
+  }
+}
+
+function submitPeerShoutout() {
+  const recipSelect = document.getElementById("shoutout-recipient");
+  const badgeSelect = document.getElementById("shoutout-badge");
+  const themeSelect = document.getElementById("shoutout-theme");
+  const msgInput = document.getElementById("shoutout-message");
+  
+  if (!recipSelect || !badgeSelect || !themeSelect || !msgInput) return;
+  
+  const recipientId = recipSelect.value;
+  const badge = badgeSelect.value;
+  const theme = themeSelect.value;
+  const message = msgInput.value.trim();
+  
+  if (!recipientId) {
+    showToast("Please select a co-worker to recognize.", "danger");
+    return;
+  }
+  if (!message) {
+    showToast("Please enter an appreciation message.", "danger");
+    return;
+  }
+  
+  const recipient = employeesList.find(e => e.id === recipientId);
+  if (!recipient) return;
+  
+  const senderName = personaLabel(activePersona);
+  const recipientName = recipient.name;
+  const badgeName = badge.toUpperCase();
+  
+  const pointsAwarded = (activePersona === 'superadmin' || activePersona === 'hr' || activePersona === 'director' || activePersona === 'manager') ? 250 : 100;
+  
+  const selfId = getActiveEmployeeId();
+  if (recipientId === selfId) {
+    userRewardsPoints += pointsAwarded;
+    updatePointsDisplay();
+  } else {
+    // If recipient has points balance in mock, increment it
+    if (employeeMockPoints[recipientId] !== undefined) {
+      employeeMockPoints[recipientId] += pointsAwarded;
+    } else {
+      employeeMockPoints[recipientId] = pointsAwarded;
+    }
+  }
+  
+  const postId = `post-${Date.now()}`;
+  const timestamp = new Date().toISOString().replace("T", " ").substring(0, 16);
+  socialWallPosts.unshift({
+    id: postId,
+    sender: senderName,
+    recipient: recipientName,
+    badge: badge,
+    badgeName: badgeName,
+    message: message,
+    likes: 0,
+    theme: theme,
+    date: timestamp
+  });
+  
+  msgInput.value = "";
+  
+  renderSocialWall();
+  showToast(`Shoutout posted! Awarded ${pointsAwarded} pts to ${recipientName}.`, "success");
+  
+  generateAuditLog(
+    senderName,
+    `Social Shoutout Post & Spot Grant`,
+    `Sender: ${senderName}, Recipient: ${recipientName} (${recipientId}), Badge: ${badgeName}, Points: +${pointsAwarded} pts, Message: "${message}"`
+  );
+}
+
+function renderRewardsLeaderboard() {
+  const tbody = document.getElementById("rewards-leaderboard-body");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+
+  const selfId = getActiveEmployeeId();
+  if (selfId) {
+    employeeMockPoints[selfId] = userRewardsPoints;
+  }
+
+  let leaderboardData = [];
+  
+  Object.keys(employeeMockPoints).forEach(empId => {
+    const emp = employeesList.find(e => e.id === empId);
+    const name = emp ? emp.name : (empId === 'AL-001' ? "Siddharth A." : (empId === 'AL-002' ? "Priya Patel" : (empId === 'AL-005' ? "Amit Kumar" : "Aditya Verma")));
+    const dept = emp ? emp.department : (empId === 'AL-001' ? "Operations" : (empId === 'AL-002' ? "Engineering" : (empId === 'AL-005' ? "HR" : "Sales")));
+    const points = employeeMockPoints[empId];
+    
+    let tier = "Bronze";
+    if (points >= 4000) tier = "Platinum";
+    else if (points >= 3000) tier = "Gold";
+    else if (points >= 2000) tier = "Silver";
+    
+    leaderboardData.push({ id: empId, name, department: dept, points, tier });
+  });
+
+  leaderboardData.sort((a, b) => b.points - a.points);
+
+  leaderboardData.forEach((item, index) => {
+    const row = document.createElement("tr");
+    const isSelf = item.id === selfId;
+    const selfStyle = isSelf ? "background: rgba(16, 185, 129, 0.05); font-weight: bold; border-left: 2px solid var(--success);" : "";
+    
+    let rankBadge = `${index + 1}`;
+    if (index === 0) rankBadge = "🥇";
+    else if (index === 1) rankBadge = "🥈";
+    else if (index === 2) rankBadge = "🥉";
+
+    row.style.cssText = selfStyle;
+    row.innerHTML = `
+      <td style="text-align: center; font-size: 13px;">${rankBadge}</td>
+      <td><strong>${item.name}</strong> ${isSelf ? '<span style="color: var(--success); font-size: 9px; font-family: var(--font-mono), monospace; margin-left: 4px;">(YOU)</span>' : ''}</td>
+      <td>${item.department}</td>
+      <td style="font-family: var(--font-mono), monospace; font-weight: 700; color: var(--success);">${item.points.toLocaleString()} pts</td>
+      <td><span style="font-family: var(--font-mono), monospace; font-size: 9px; font-weight: 700; border: 1px solid rgba(255,255,255,0.1); padding: 1px 6px; border-radius: 2px; text-transform: uppercase;">${item.tier}</span></td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function renderIncentiveCampaigns() {
+  const container = document.getElementById("incentive-campaigns-container");
+  if (!container) return;
+  container.innerHTML = "";
+
+  incentiveCampaigns.forEach(camp => {
+    const div = document.createElement("div");
+    div.style.cssText = "background: var(--bg-l3); border: var(--border-card); padding: 12px; border-radius: 4px; display: flex; flex-direction: column; gap: 6px; font-size: 11px;";
+    div.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <strong style="color: var(--text-primary);">${camp.title}</strong>
+        <span style="font-family: var(--font-mono), monospace; font-weight: 700; color: var(--success);">${camp.award}</span>
+      </div>
+      <div style="font-size: 10px; color: var(--text-secondary); line-height: 1.3;">${camp.desc}</div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 9px; font-family: var(--font-mono), monospace; color: var(--text-disabled); margin-top: 4px;">
+        <span>Target: ${camp.dept}</span>
+        <span style="margin-left: auto;">${camp.progress}% Complete</span>
+      </div>
+      <!-- Progress Bar -->
+      <div style="width: 100%; height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; overflow: hidden;">
+        <div style="width: ${camp.progress}%; height: 100%; background: var(--success); border-radius: 2px;"></div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function updateUserTierInfo() {
+  const userTierTitle = document.getElementById("user-tier-title");
+  const userTierTarget = document.getElementById("user-tier-target");
+  const userTierBadge = document.getElementById("user-tier-badge");
+  
+  if (!userTierTitle || !userTierTarget || !userTierBadge) return;
+  
+  let tier = "Bronze Tier";
+  let level = "Level 1 · Contributor";
+  let nextTierText = "Reach 2,000 pts for Silver Tier";
+  
+  if (userRewardsPoints >= 4000) {
+    tier = "Platinum Tier";
+    level = "Level 4 · Elite Master";
+    nextTierText = "Maximum recognition level achieved";
+  } else if (userRewardsPoints >= 3000) {
+    tier = "Gold Tier";
+    level = "Level 3 · Elite Contributor";
+    nextTierText = "Reach 4,000 pts for Platinum Tier";
+  } else if (userRewardsPoints >= 2000) {
+    tier = "Silver Tier";
+    level = "Level 2 · Senior Contributor";
+    nextTierText = "Reach 3,000 pts for Gold Tier";
+  }
+  
+  userTierTitle.innerText = level;
+  userTierTarget.innerText = nextTierText;
+  userTierBadge.innerText = tier.toUpperCase();
+}
+
+function renderAdminBudgetsTable() {
+  const tbody = document.getElementById("rewards-budgets-body");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+
+  departmentBudgets.forEach((dept, index) => {
+    const available = dept.allocated - dept.disbursed;
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td><strong>${dept.name}</strong></td>
+      <td style="font-family: var(--font-mono), monospace;">${dept.allocated.toLocaleString()} pts</td>
+      <td style="font-family: var(--font-mono), monospace; color: var(--text-secondary);">${dept.disbursed.toLocaleString()} pts</td>
+      <td style="font-family: var(--font-mono), monospace; font-weight: 700; color: var(--success);">${available.toLocaleString()} pts</td>
+      <td style="text-align: center;">
+        <div style="display: flex; gap: 4px; justify-content: center; align-items: center;">
+          <input type="number" id="budget-adjust-${index}" placeholder="+/- pts" style="width: 70px; height: 20px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 2px; color: var(--text-primary); padding: 0 4px; font-size: 10px; font-family: var(--font-mono), monospace;" />
+          <button class="btn btn-primary btn-dense" onclick="adjustDeptBudget(${index})" style="font-size: 9px; padding: 2px 6px; height: 20px; font-family: 'Times New Roman', serif;">Update</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function adjustDeptBudget(index) {
+  const input = document.getElementById(`budget-adjust-${index}`);
+  if (!input) return;
+  
+  const adjustment = parseInt(input.value);
+  if (isNaN(adjustment) || adjustment === 0) {
+    showToast("Please enter a valid points adjustment value (positive or negative).", "danger");
+    return;
+  }
+  
+  const dept = departmentBudgets[index];
+  if (!dept) return;
+  
+  const oldAllocated = dept.allocated;
+  const newAllocated = oldAllocated + adjustment;
+  
+  if (newAllocated < dept.disbursed) {
+    showToast(`Cannot reduce budget below disbursed amount (${dept.disbursed.toLocaleString()} pts).`, "danger");
+    return;
+  }
+  
+  dept.allocated = newAllocated;
+  input.value = "";
+  
+  renderAdminBudgetsTable();
+  updateAdminAnalytics();
+  showToast(`Updated ${dept.name} budget pool allocation by ${adjustment.toLocaleString()} pts.`, "success");
+  
+  generateAuditLog(
+    personaLabel(activePersona),
+    `Adjust Department Budget Allocation`,
+    `Department: ${dept.name}, Adjustment: ${adjustment > 0 ? '+' : ''}${adjustment.toLocaleString()} pts, New Allocation: ${newAllocated.toLocaleString()} pts`
+  );
+}
+
+function updateAdminAnalytics() {
+  const totalAwardedEl = document.getElementById("admin-total-awarded");
+  const redemptionsCountEl = document.getElementById("admin-redemptions-count");
+  
+  if (totalAwardedEl) {
+    let totalDisbursed = 0;
+    departmentBudgets.forEach(d => totalDisbursed += d.disbursed);
+    totalAwardedEl.innerText = `${totalDisbursed.toLocaleString()} pts`;
+  }
+  if (redemptionsCountEl) {
+    const count = claimedRewards.length + 13;
+    redemptionsCountEl.innerText = `${count} claims`;
+  }
+}
+
+function exportRewardsReport() {
+  showToast("Generating comprehensive rewards analytics export...", "neutral");
+  
+  setTimeout(() => {
+    let csv = "Department,Allocated Budget (pts),Disbursed Points (pts),Available Pool (pts)\n";
+    departmentBudgets.forEach(d => {
+      csv += `"${d.name}",${d.allocated},${d.disbursed},${d.allocated - d.disbursed}\n`;
+    });
+    
+    csv += "\nUser Rewards Sync Details\n";
+    csv += `Logged In Profile,${personaLabel(activePersona)},Points Balance,${userRewardsPoints}\n`;
+    
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `AetherLynx_RewardsAnalytics_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    showToast("Rewards analytics CSV exported successfully.", "success");
+    
+    generateAuditLog(
+      personaLabel(activePersona),
+      "Export Rewards Analytics Snapshot",
+      `Exported department budgets and user points snapshot to CSV file`
+    );
+  }, 1000);
+}
+
+
+// ==========================================================================
+// Phase 14: Advanced Rewards & Recognition Suite Extension
+// ==========================================================================
+
+// 1. Admin Catalog CRUD Logic
+function renderAdminCatalogTable() {
+  const tbody = document.getElementById("admin-catalog-table-body");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+  
+  const countLabel = document.getElementById("catalog-count-label");
+  if (countLabel) {
+    countLabel.innerText = `${rewardsCatalog.length} ITEMS CONFIGURED`;
+  }
+  
+  rewardsCatalog.forEach(item => {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td><strong>${item.name}</strong></td>
+      <td>${item.category}</td>
+      <td style="font-family: var(--font-mono), monospace; font-weight: 700; color: var(--success);">${item.cost.toLocaleString()} pts</td>
+      <td>
+        <span style="font-family: var(--font-mono), monospace; font-size: 9px; font-weight: 700; border: 1px solid ${item.delivery === 'Physical' ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)'}; background: ${item.delivery === 'Physical' ? 'rgba(245,158,11,0.05)' : 'rgba(16,185,129,0.05)'}; padding: 1px 4px; border-radius: 2px; color: ${item.delivery === 'Physical' ? 'var(--warning)' : 'var(--success)'};">${item.delivery.toUpperCase()}</span>
+      </td>
+      <td style="text-align: center;">
+        <div style="display: flex; gap: 4px; justify-content: center;">
+          <button class="btn btn-secondary btn-dense" onclick="editCatalogItem('${item.id}')" style="font-size: 9px; padding: 2px 6px; height: 18px; font-family: 'Times New Roman', serif;">Edit</button>
+          <button class="btn btn-primary btn-dense" onclick="deleteCatalogItem('${item.id}')" style="font-size: 9px; padding: 2px 6px; height: 18px; font-family: 'Times New Roman', serif; background: var(--danger); border-color: var(--danger);">Delete</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function saveCatalogItem() {
+  const nameInput = document.getElementById("catalog-item-name");
+  const categorySelect = document.getElementById("catalog-item-category");
+  const deliverySelect = document.getElementById("catalog-item-delivery");
+  const costInput = document.getElementById("catalog-item-cost");
+  const descInput = document.getElementById("catalog-item-desc");
+  const editIdInput = document.getElementById("catalog-item-edit-id");
+  
+  if (!nameInput || !costInput || !descInput) return;
+  
+  const name = nameInput.value.trim();
+  const category = categorySelect.value;
+  const delivery = deliverySelect.value;
+  const cost = parseInt(costInput.value);
+  const desc = descInput.value.trim();
+  const editId = editIdInput.value;
+  
+  if (!name || isNaN(cost) || cost <= 0 || !desc) {
+    showToast("Please fill out all catalog item fields and enter a positive points cost.", "danger");
+    return;
+  }
+  
+  if (editId) {
+    // Edit existing
+    const item = rewardsCatalog.find(r => r.id === editId);
+    if (item) {
+      item.name = name;
+      item.category = category;
+      item.delivery = delivery;
+      item.cost = cost;
+      item.desc = desc;
+      showToast(`Updated catalog item: ${name}`, "success");
+      generateAuditLog(personaLabel(activePersona), "Modify Rewards Catalog Item", `Modified catalog item ${name} (ID: ${editId}, Cost: ${cost} pts, Type: ${delivery})`);
+    }
+  } else {
+    // Create new
+    const id = "RWD-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+    rewardsCatalog.push({ id, name, category, cost, desc, delivery });
+    showToast(`Created catalog item: ${name}`, "success");
+    generateAuditLog(personaLabel(activePersona), "Create Rewards Catalog Item", `Created new catalog item ${name} (ID: ${id}, Cost: ${cost} pts, Type: ${delivery})`);
+  }
+  
+  resetCatalogForm();
+  renderAdminCatalogTable();
+  renderRewardsCatalog();
+}
+
+function editCatalogItem(id) {
+  const item = rewardsCatalog.find(r => r.id === id);
+  if (!item) return;
+  
+  const nameInput = document.getElementById("catalog-item-name");
+  const categorySelect = document.getElementById("catalog-item-category");
+  const deliverySelect = document.getElementById("catalog-item-delivery");
+  const costInput = document.getElementById("catalog-item-cost");
+  const descInput = document.getElementById("catalog-item-desc");
+  const editIdInput = document.getElementById("catalog-item-edit-id");
+  const formTitle = document.getElementById("catalog-form-title");
+  const cancelBtn = document.getElementById("btn-cancel-catalog-edit");
+  
+  if (nameInput) nameInput.value = item.name;
+  if (categorySelect) categorySelect.value = item.category;
+  if (deliverySelect) deliverySelect.value = item.delivery;
+  if (costInput) costInput.value = item.cost;
+  if (descInput) descInput.value = item.desc;
+  if (editIdInput) editIdInput.value = item.id;
+  
+  if (formTitle) formTitle.innerText = "EDIT CATALOG ITEM";
+  if (cancelBtn) cancelBtn.style.display = "inline-block";
+}
+
+function deleteCatalogItem(id) {
+  const item = rewardsCatalog.find(r => r.id === id);
+  if (!item) return;
+  
+  if (confirm(`Are you sure you want to delete ${item.name} from the catalog?`)) {
+    rewardsCatalog = rewardsCatalog.filter(r => r.id !== id);
+    showToast(`Deleted catalog item: ${item.name}`, "neutral");
+    generateAuditLog(personaLabel(activePersona), "Delete Rewards Catalog Item", `Deleted catalog item ${item.name} (ID: ${id})`);
+    
+    renderAdminCatalogTable();
+    renderRewardsCatalog();
+  }
+}
+
+function resetCatalogForm() {
+  const nameInput = document.getElementById("catalog-item-name");
+  const costInput = document.getElementById("catalog-item-cost");
+  const descInput = document.getElementById("catalog-item-desc");
+  const editIdInput = document.getElementById("catalog-item-edit-id");
+  const formTitle = document.getElementById("catalog-form-title");
+  const cancelBtn = document.getElementById("btn-cancel-catalog-edit");
+  
+  if (nameInput) nameInput.value = "";
+  if (costInput) costInput.value = "";
+  if (descInput) descInput.value = "";
+  if (editIdInput) editIdInput.value = "";
+  
+  if (formTitle) formTitle.innerText = "ADD NEW CATALOG ITEM";
+  if (cancelBtn) cancelBtn.style.display = "none";
+}
+
+
+// 2. Physical Shipping Modal Flow
+let pendingPhysicalItem = null;
+
+function closeShippingModal() {
+  const modal = document.getElementById("physical-shipping-modal");
+  if (modal) modal.style.display = "none";
+  pendingPhysicalItem = null;
+  
+  // Clear inputs
+  const address = document.getElementById("shipping-address");
+  const city = document.getElementById("shipping-city");
+  const pincode = document.getElementById("shipping-pincode");
+  if (address) address.value = "";
+  if (city) city.value = "";
+  if (pincode) pincode.value = "";
+}
+
+function confirmPhysicalRedemption() {
+  if (!pendingPhysicalItem) return;
+  
+  const addressInput = document.getElementById("shipping-address");
+  const cityInput = document.getElementById("shipping-city");
+  const pinInput = document.getElementById("shipping-pincode");
+  
+  if (!addressInput || !cityInput || !pinInput) return;
+  
+  const address = addressInput.value.trim();
+  const city = cityInput.value.trim();
+  const pincode = pinInput.value.trim();
+  
+  if (!address || !city || !pincode) {
+    showToast("Please fill out your shipping coordinates address details.", "danger");
+    return;
+  }
+  
+  if (userRewardsPoints < pendingPhysicalItem.cost) {
+    showToast(`Insufficient points. You need ${pendingPhysicalItem.cost} pts.`, "danger");
+    return;
+  }
+  
+  // Deduct points
+  userRewardsPoints -= pendingPhysicalItem.cost;
+  updatePointsDisplay();
+  
+  // Create ledger entry
+  const code = "SHP-" + Math.floor(1000 + Math.random() * 9000);
+  const date = new Date().toISOString().substring(0, 10);
+  claimedRewards.unshift({ 
+    code, 
+    name: `${pendingPhysicalItem.name} (Shipped to: ${address}, ${city} - ${pincode})`, 
+    category: pendingPhysicalItem.category, 
+    points: pendingPhysicalItem.cost, 
+    date, 
+    status: "SHIPPED (PHYSICAL)" 
+  });
+  
+  renderRewardsLedger();
+  closeShippingModal();
+  
+  showToast(`Placed shipment order for ${pendingPhysicalItem.name}. Code: ${code}.`, "success");
+  
+  generateAuditLog(
+    personaLabel(activePersona),
+    "Physical Merchandise Redemption Order",
+    `Item: ${pendingPhysicalItem.name}, Cost: ${pendingPhysicalItem.cost} pts, Destination: ${address}, ${city} (${pincode}), Code: ${code}`
+  );
+}
+
+// Intercept redirectToPartnerStore to check for Physical
+const originalRedirectToPartnerStore = redirectToPartnerStore;
+redirectToPartnerStore = function(name, cost) {
+  const item = rewardsCatalog.find(r => r.name === name);
+  if (item && item.delivery === 'Physical') {
+    if (userRewardsPoints < cost) {
+      showToast(`Insufficient points balance (${userRewardsPoints} pts) for ${name}.`, "danger");
+      return;
+    }
+    pendingPhysicalItem = item;
+    const modal = document.getElementById("physical-shipping-modal");
+    if (modal) modal.style.display = "flex";
+  } else {
+    originalRedirectToPartnerStore(name, cost);
+  }
+};
+
+function closeShippingModalFromWindow() {
+  closeShippingModal();
+}
+window.closeShippingModal = closeShippingModal;
+
+
+// 3. Campaign Builder & Rule Automation Logic
+function createCampaign() {
+  const titleInput = document.getElementById("campaign-title");
+  const deptSelect = document.getElementById("campaign-dept");
+  const awardInput = document.getElementById("campaign-award");
+  const descInput = document.getElementById("campaign-desc");
+  
+  if (!titleInput || !awardInput || !descInput) return;
+  
+  const title = titleInput.value.trim();
+  const dept = deptSelect.value;
+  const award = awardInput.value.trim();
+  const desc = descInput.value.trim();
+  
+  if (!title || !award || !desc) {
+    showToast("Please fill out all campaign fields.", "danger");
+    return;
+  }
+  
+  const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  
+  incentiveCampaigns.push({
+    id,
+    title,
+    dept,
+    award,
+    progress: 0,
+    desc
+  });
+  
+  renderIncentiveCampaigns();
+  
+  titleInput.value = "";
+  awardInput.value = "";
+  descInput.value = "";
+  
+  showToast(`Launched incentive campaign: ${title}`, "success");
+  
+  generateAuditLog(
+    personaLabel(activePersona),
+    "Create Incentive Campaign",
+    `Launched campaign "${title}" targeting ${dept} with award value ${award}`
+  );
+}
+
+function logRuleAutomation(msg) {
+  const logsDiv = document.getElementById("rule-automation-logs");
+  if (!logsDiv) return;
+  
+  const time = new Date().toLocaleTimeString();
+  const div = document.createElement("div");
+  div.innerHTML = `<span style="color: var(--text-disabled); font-family: monospace;">[${time}]</span> ${msg}`;
+  logsDiv.appendChild(div);
+  logsDiv.scrollTop = logsDiv.scrollHeight;
+}
+
+function runMilestoneAutomation() {
+  logRuleAutomation("Scanning database for employee birthday/anniversary milestones...");
+  
+  setTimeout(() => {
+    // Pick Aditya Verma for birthday
+    const aditya = employeesList.find(e => e.id === "AL-004") || { name: "Aditya Verma", id: "AL-004", department: "Engineering" };
+    
+    // Add points to Aditya
+    if (employeeMockPoints[aditya.id] !== undefined) {
+      employeeMockPoints[aditya.id] += 500;
+    } else {
+      employeeMockPoints[aditya.id] = 500;
+    }
+    
+    // Add post to wall
+    const date = new Date().toISOString().substring(0, 10);
+    
+    socialWallPosts.unshift({
+      id: "milestone-post-" + Date.now(),
+      sender: "System Automation Engine",
+      recipient: aditya.name,
+      badge: "champion",
+      badgeName: "BIRTHDAY CELEBRATION",
+      message: "Happy Birthday! Auto-granted standard 500 points birthday milestone reward. Have a fantastic day ahead!",
+      likes: 0,
+      theme: "emerald",
+      date: new Date().toISOString().replace('T', ' ').substring(0, 16)
+    });
+    
+    logRuleAutomation(`Auto-granted 500 points to ${aditya.name} (${aditya.id}) for Birthday Milestone.`);
+    renderSocialWall();
+    
+    // Update local variables if we are logged in as Aditya
+    const selfId = getActiveEmployeeId();
+    if (selfId === aditya.id) {
+      userRewardsPoints += 500;
+      updatePointsDisplay();
+    }
+    
+    showToast(`Milestone automation completed. Awarded ${aditya.name}.`, "success");
+    
+    generateAuditLog(
+      "System Automation Engine",
+      "Automated Milestone Grant",
+      `Awarded standard milestone spot grant (500 pts) to ${aditya.name} (${aditya.id}).`
+    );
+  }, 1000);
+}
+
+function runComplianceAutomation() {
+  logRuleAutomation("Evaluating MFA & security checklist logs for all departments...");
+  
+  setTimeout(() => {
+    // Find campaign progress and increment it
+    const mfaBlitz = incentiveCampaigns.find(c => c.id === "compliance-blitz");
+    if (mfaBlitz) {
+      mfaBlitz.progress = 100;
+      renderIncentiveCampaigns();
+    }
+    
+    // Pick Meera Joshi for compliance grant
+    const meera = employeesList.find(e => e.id === "AL-006") || { name: "Meera Joshi", id: "AL-006", department: "HR & Operations" };
+    
+    if (employeeMockPoints[meera.id] !== undefined) {
+      employeeMockPoints[meera.id] += 500;
+    } else {
+      employeeMockPoints[meera.id] = 500;
+    }
+    
+    socialWallPosts.unshift({
+      id: "compliance-post-" + Date.now(),
+      sender: "Compliance Audit Service",
+      recipient: meera.name,
+      badge: "shield",
+      badgeName: "AUDIT SHIELD",
+      message: "Successfully completed MFA Blitz and cleared all compliance checklist items. 100% audit compliant!",
+      likes: 2,
+      theme: "classic",
+      date: new Date().toISOString().replace('T', ' ').substring(0, 16)
+    });
+    
+    logRuleAutomation(`Campaign 'MFA Blitz' evaluated. Awarded 500 points to ${meera.name} (${meera.id}).`);
+    renderSocialWall();
+    
+    const selfId = getActiveEmployeeId();
+    if (selfId === meera.id) {
+      userRewardsPoints += 500;
+      updatePointsDisplay();
+    }
+    
+    showToast(`Compliance audit automation completed. Completed Q2 MFA challenge.`, "success");
+    
+    generateAuditLog(
+      "Compliance Audit Service",
+      "Automated Campaign Challenge Completion",
+      `Completed challenge for ${meera.name} (${meera.id}), disbursed 500 pts.`
+    );
+  }, 1000);
+}
+
+
+// 4. Rewards Approvals Queue Logic
+function renderRewardsApprovalsQueue() {
+  const tbody = document.getElementById("rewards-approvals-table-body");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+  
+  const pending = claimedRewards.filter(r => r.status === "PENDING APPROVAL");
+  
+  const countLabel = document.getElementById("rewards-approvals-count");
+  if (countLabel) {
+    countLabel.innerText = `${pending.length} PENDING APPROVALS`;
+  }
+  
+  if (pending.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-disabled); padding: 20px; font-family: var(--font-mono), monospace;">NO PENDING REWARDS APPROVALS IN QUEUE</td></tr>`;
+    return;
+  }
+  
+  pending.forEach(r => {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td><span style="color: var(--success); font-weight: bold; font-family: var(--font-mono), monospace;">${r.code}</span></td>
+      <td><strong>Meera Joshi</strong> <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">(AL-006)</span></td>
+      <td><strong>${r.name}</strong></td>
+      <td style="font-family: var(--font-mono), monospace; font-weight: 700; color: var(--success);">${r.points.toLocaleString()} pts</td>
+      <td style="font-family: var(--font-mono), monospace;">${r.date}</td>
+      <td><span class="status-badge" style="border: 1px solid var(--warning); color: var(--warning); background: rgba(245,158,11,0.05); font-family: var(--font-mono), monospace; font-size: 9px; padding: 2px 6px;">${r.status}</span></td>
+      <td style="text-align: center;">
+        <div style="display: flex; gap: 4px; justify-content: center;">
+          <button class="btn btn-primary btn-dense" onclick="approveRewardsRequest('${r.code}')" style="font-size: 10px; padding: 2px 6px; height: 20px; font-family: 'Times New Roman', serif;">Approve</button>
+          <button class="btn btn-secondary btn-dense" onclick="rejectRewardsRequest('${r.code}')" style="font-size: 10px; padding: 2px 6px; height: 20px; font-family: 'Times New Roman', serif; border-color: var(--danger); color: var(--danger);">Reject</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function approveRewardsRequest(code) {
+  const item = claimedRewards.find(r => r.code === code);
+  if (!item) return;
+  
+  item.status = "APPROVED";
+  renderRewardsLedger();
+  renderRewardsApprovalsQueue();
+  
+  showToast(`Custom reward claim ${code} approved successfully. Voucher generated.`, "success");
+  
+  generateAuditLog(
+    personaLabel(activePersona),
+    "Approve Custom Perk Claim",
+    `Approved reward request ${code} for "${item.name}" (Points: ${item.points} pts)`
+  );
+}
+
+function rejectRewardsRequest(code) {
+  const item = claimedRewards.find(r => r.code === code);
+  if (!item) return;
+  
+  item.status = "REJECTED";
+  
+  // Refund points
+  userRewardsPoints += item.points;
+  updatePointsDisplay();
+  
+  renderRewardsLedger();
+  renderRewardsApprovalsQueue();
+  
+  showToast(`Custom reward claim ${code} rejected. Points refunded to employee.`, "neutral");
+  
+  generateAuditLog(
+    personaLabel(activePersona),
+    "Reject Custom Perk Claim & Refund Points",
+    `Rejected reward request ${code} for "${item.name}", refunded ${item.points} pts.`
+  );
+}
+
+
+// 5. SVG Analytics Charts Rendering
+function renderAnalyticsCharts() {
+  const lineChartContainer = document.getElementById("disbursed-redeemed-chart-container");
+  const donutChartContainer = document.getElementById("dept-share-chart-container");
+  
+  if (lineChartContainer) {
+    lineChartContainer.innerHTML = `
+      <svg width="100%" height="140" viewBox="0 0 400 140" preserveAspectRatio="none" style="overflow: visible;">
+        <!-- Grids -->
+        <line x1="30" y1="20" x2="380" y2="20" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+        <line x1="30" y1="50" x2="380" y2="50" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+        <line x1="30" y1="80" x2="380" y2="80" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+        <line x1="30" y1="110" x2="380" y2="110" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        
+        <!-- Y Axis Labels -->
+        <text x="25" y="24" fill="var(--text-disabled)" font-family="monospace" font-size="7" text-anchor="end">12k pts</text>
+        <text x="25" y="54" fill="var(--text-disabled)" font-family="monospace" font-size="7" text-anchor="end">8k pts</text>
+        <text x="25" y="84" fill="var(--text-disabled)" font-family="monospace" font-size="7" text-anchor="end">4k pts</text>
+        <text x="25" y="114" fill="var(--text-disabled)" font-family="monospace" font-size="7" text-anchor="end">0 pts</text>
+        
+        <!-- X Axis Labels (Months) -->
+        <text x="50" y="125" fill="var(--text-secondary)" font-family="monospace" font-size="7" text-anchor="middle">Jan</text>
+        <text x="110" y="125" fill="var(--text-secondary)" font-family="monospace" font-size="7" text-anchor="middle">Feb</text>
+        <text x="170" y="125" fill="var(--text-secondary)" font-family="monospace" font-size="7" text-anchor="middle">Mar</text>
+        <text x="230" y="125" fill="var(--text-secondary)" font-family="monospace" font-size="7" text-anchor="middle">Apr</text>
+        <text x="290" y="125" fill="var(--text-secondary)" font-family="monospace" font-size="7" text-anchor="middle">May</text>
+        <text x="350" y="125" fill="var(--text-secondary)" font-family="monospace" font-size="7" text-anchor="middle">Jun</text>
+
+        <!-- Disbursed Points Path (Green) -->
+        <path d="M 50 90 L 110 80 L 170 60 L 230 45 L 290 30 L 350 25" fill="none" stroke="var(--success)" stroke-width="1.5"/>
+        <circle cx="50" cy="90" r="2.5" fill="var(--success)"/>
+        <circle cx="110" cy="80" r="2.5" fill="var(--success)"/>
+        <circle cx="170" cy="60" r="2.5" fill="var(--success)"/>
+        <circle cx="230" cy="45" r="2.5" fill="var(--success)"/>
+        <circle cx="290" cy="30" r="2.5" fill="var(--success)"/>
+        <circle cx="350" cy="25" r="2.5" fill="var(--success)"/>
+
+        <!-- Redeemed Points Path (Orange) -->
+        <path d="M 50 105 L 110 95 L 170 85 L 230 75 L 290 60 L 350 48" fill="none" stroke="#F97316" stroke-width="1.5" stroke-dasharray="2,2"/>
+        <circle cx="50" cy="105" r="2.5" fill="#F97316"/>
+        <circle cx="110" cy="95" r="2.5" fill="#F97316"/>
+        <circle cx="170" cy="85" r="2.5" fill="#F97316"/>
+        <circle cx="230" cy="75" r="2.5" fill="#F97316"/>
+        <circle cx="290" cy="60" r="2.5" fill="#F97316"/>
+        <circle cx="350" cy="48" r="2.5" fill="#F97316"/>
+
+        <!-- Legend -->
+        <rect x="250" y="5" width="6" height="6" fill="var(--success)"/>
+        <text x="260" y="10" fill="var(--text-secondary)" font-family="monospace" font-size="7">Disbursed</text>
+        <rect x="310" y="5" width="6" height="6" fill="#F97316"/>
+        <text x="320" y="10" fill="var(--text-secondary)" font-family="monospace" font-size="7">Redeemed</text>
+      </svg>
+    `;
+  }
+  
+  if (donutChartContainer) {
+    donutChartContainer.innerHTML = `
+      <svg width="100%" height="140" viewBox="0 0 300 140" style="overflow: visible;">
+        <!-- Donut Circles (3 categories: Sales: 50%, Eng: 35%, HR: 15%) -->
+        <!-- Center coordinate: 70, 70. Radius: 40 -->
+        
+        <!-- Base Track -->
+        <circle cx="70" cy="70" r="40" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="14" />
+        
+        <!-- Sales & Marketing Share (stroke-dasharray="125.6 251.2") -->
+        <circle cx="70" cy="70" r="40" fill="none" stroke="#F97316" stroke-width="14" 
+                stroke-dasharray="125.6 251.2" stroke-dashoffset="0" transform="rotate(-90 70 70)"/>
+                
+        <!-- Engineering Share (stroke-dasharray="87.9 251.2", offset starts at 125.6) -->
+        <circle cx="70" cy="70" r="40" fill="none" stroke="var(--success)" stroke-width="14" 
+                stroke-dasharray="87.9 251.2" stroke-dashoffset="-125.6" transform="rotate(-90 70 70)"/>
+                
+        <!-- HR & Ops Share (stroke-dasharray="37.7 251.2", offset starts at 213.5) -->
+        <circle cx="70" cy="70" r="40" fill="none" stroke="#EC4899" stroke-width="14" 
+                stroke-dasharray="37.7 251.2" stroke-dashoffset="-213.5" transform="rotate(-90 70 70)"/>
+                
+        <!-- Center label -->
+        <text x="70" y="66" fill="#FFFFFF" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">62,000</text>
+        <text x="70" y="78" fill="var(--text-disabled)" font-family="monospace" font-size="7" text-anchor="middle">PTS SPENT</text>
+
+        <!-- Legends -->
+        <rect x="150" y="30" width="8" height="8" fill="#F97316" rx="1"/>
+        <text x="164" y="37" fill="var(--text-primary)" font-family="monospace" font-size="8">Sales & Mkt (50%)</text>
+        <text x="164" y="46" fill="var(--text-secondary)" font-family="var(--font-sans)" font-size="7">31,000 pts disbursed</text>
+
+        <rect x="150" y="60" width="8" height="8" fill="var(--success)" rx="1"/>
+        <text x="164" y="67" fill="var(--text-primary)" font-family="monospace" font-size="8">Engineering (35%)</text>
+        <text x="164" y="76" fill="var(--text-secondary)" font-family="var(--font-sans)" font-size="7">21,700 pts disbursed</text>
+
+        <rect x="150" y="90" width="8" height="8" fill="#EC4899" rx="1"/>
+        <text x="164" y="97" fill="var(--text-primary)" font-family="monospace" font-size="8">HR & Ops (15%)</text>
+        <text x="164" y="106" fill="var(--text-secondary)" font-family="var(--font-sans)" font-size="7">9,300 pts disbursed</text>
+      </svg>
+    `;
+  }
+}
+
+// ==========================================================================
+// Employee Dashboard Suite Expansion (Phase 15)
+// ==========================================================================
+
+// Switch Employee Dashboard Sub-Tabs
+function switchEmployeeTab(tabName) {
+  // Toggle tab buttons active status
+  document.querySelectorAll(".emp-tab-btn").forEach(btn => {
+    btn.classList.remove("active");
+    btn.style.color = "var(--text-secondary)";
+    btn.style.borderBottomColor = "transparent";
+    btn.style.fontWeight = "normal";
+  });
+  
+  const activeBtn = document.getElementById(`emp-tab-${tabName}`);
+  if (activeBtn) {
+    activeBtn.classList.add("active");
+    activeBtn.style.color = "var(--text-primary)";
+    activeBtn.style.borderBottomColor = "#8B5CF6";
+    activeBtn.style.fontWeight = "600";
+  }
+
+  // Toggle sub-panels visibility
+  document.querySelectorAll(".emp-tab-panel").forEach(panel => {
+    panel.classList.add("hidden");
+  });
+
+  const activePanel = document.getElementById(`emp-panel-${tabName}`);
+  if (activePanel) {
+    activePanel.classList.remove("hidden");
+  }
+
+  // Special behavior on select tab
+  if (tabName === 'documents') {
+    if (typeof renderMissingDocuments === 'function') renderMissingDocuments();
+  }
+}
+
+// Modal Control Functions for Employee Dashboard
+function openEmployeePayModal() {
+  const modal = document.getElementById("emp-pay-modal");
+  if (modal) modal.style.display = "flex";
+}
+function closeEmployeePayModal() {
+  const modal = document.getElementById("emp-pay-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function openEmployeeTaxFormsModal() {
+  const modal = document.getElementById("emp-tax-forms-modal");
+  if (modal) modal.style.display = "flex";
+}
+function closeEmployeeTaxFormsModal() {
+  const modal = document.getElementById("emp-tax-forms-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function openEmployeeManageTaxModal() {
+  const modal = document.getElementById("emp-manage-tax-modal");
+  if (modal) modal.style.display = "flex";
+}
+function closeEmployeeManageTaxModal() {
+  const modal = document.getElementById("emp-manage-tax-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function openEmployeePayslipsModal() {
+  const modal = document.getElementById("emp-payslips-modal");
+  if (modal) modal.style.display = "flex";
+}
+function closeEmployeePayslipsModal() {
+  const modal = document.getElementById("emp-payslips-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function openEmployeeAddExpenseModal() {
+  const modal = document.getElementById("emp-add-expense-modal");
+  if (modal) {
+    modal.style.display = "flex";
+    // Pre-populate date field to current date
+    const dateInput = document.getElementById("emp-exp-date");
+    if (dateInput) {
+      dateInput.value = new Date().toISOString().split('T')[0];
+    }
+  }
+}
+function closeEmployeeAddExpenseModal() {
+  const modal = document.getElementById("emp-add-expense-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function openEmployeeClaimsModal(type) {
+  const modal = document.getElementById("emp-claims-modal");
+  if (modal) {
+    modal.style.display = "flex";
+    const titleEl = document.getElementById("emp-claims-modal-title");
+    if (titleEl) {
+      titleEl.innerText = type === 'pending' ? "MY PENDING CLAIMS LEDGER" : "MY PAST CLAIMS LEDGER";
+      titleEl.style.color = type === 'pending' ? "#F59E0B" : "#14B8A6";
+    }
+    renderEmployeeExpensesList(type);
+  }
+}
+function closeEmployeeClaimsModal() {
+  const modal = document.getElementById("emp-claims-modal");
+  if (modal) modal.style.display = "none";
+}
+
+// Render Employee Expenses List in Modal
+function renderEmployeeExpensesList(type) {
+  const tbody = document.getElementById("emp-claims-modal-table-body");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+
+  const selfId = getActiveEmployeeId() || 'AL-003';
+  const filtered = activeExpenses.filter(e => {
+    const isSelf = e.employeeId === selfId || e.employeeName === "Aditya Verma";
+    if (!isSelf) return false;
+    if (type === 'pending') {
+      return e.status === 'Pending';
+    } else {
+      return e.status !== 'Pending';
+    }
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-disabled); padding: 20px;">No claims found in this ledger.</td></tr>`;
+    return;
+  }
+
+  filtered.forEach(e => {
+    const statusClass = e.status.toLowerCase();
+    const complianceClass = e.complianceStatus === 'Passed' ? 'passed' : 'flagged';
+    
+    tbody.innerHTML += `
+      <tr>
+        <td style="font-family: monospace; font-weight: 700; color: var(--success);">${e.id}</td>
+        <td><strong>${e.merchant}</strong></td>
+        <td><span class="category-tag">${e.category}</span></td>
+        <td>${e.date}</td>
+        <td class="amount-value" style="font-weight: 600;">₹${e.amount.toLocaleString('en-IN')}</td>
+        <td><span class="status-badge ${complianceClass}">${e.complianceStatus}</span></td>
+        <td><span class="status-badge ${statusClass}">${e.status}</span></td>
+      </tr>
+    `;
+  });
+}
+
+// Submit Tax Declaration
+function submitEmployeeTaxDeclaration() {
+  const val80c = document.getElementById("emp-tax-80c").value;
+  const val80d = document.getElementById("emp-tax-80d").value;
+  const valSec24 = document.getElementById("emp-tax-sec24").value;
+  const rentVal = document.getElementById("emp-tax-rent").value;
+  const panVal = document.getElementById("emp-tax-landlord-pan").value;
+
+  // Validate values
+  if (!val80c || !val80d || !rentVal) {
+    showToast("Please fill in all mandatory declaration fields.", "error");
+    return;
+  }
+
+  // Create audit log
+  generateAuditLog(
+    "Aditya Verma",
+    "Tax Declaration Submitted",
+    JSON.stringify({
+      sec80c: parseFloat(val80c),
+      sec80d: parseFloat(val80d),
+      sec24: parseFloat(valSec24),
+      rent: parseFloat(rentVal),
+      landlordPan: panVal
+    })
+  );
+
+  closeEmployeeManageTaxModal();
+  showToast("Investment declarations submitted successfully for HR sign-off.", "success");
+}
+
+// File/Receipt upload selection state
+let selectedReceiptDataUrl = null;
+let selectedReceiptFileName = "";
+
+function handleEmployeeExpenseFileSelect(input) {
+  const status = document.getElementById("emp-exp-file-status");
+  if (input.files && input.files[0]) {
+    const file = input.files[0];
+    selectedReceiptFileName = file.name;
+    if (status) status.innerText = file.name;
+
+    // Read file as Data URL to simulate OCR processing
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      selectedReceiptDataUrl = e.target.result;
+      showToast("Receipt uploaded. OCR Engine analyzing...", "neutral");
+      
+      // Simulated OCR response: Auto-fill merchant and amount if empty
+      setTimeout(() => {
+        const merchantInput = document.getElementById("emp-exp-merchant");
+        const amountInput = document.getElementById("emp-exp-amount");
+        
+        if (merchantInput && !merchantInput.value) {
+          const nameLower = file.name.toLowerCase();
+          if (nameLower.includes("amazon") || nameLower.includes("aws")) {
+            merchantInput.value = "Amazon Web Services";
+          } else if (nameLower.includes("uber")) {
+            merchantInput.value = "Uber India";
+          } else {
+            merchantInput.value = "Stripe Payments";
+          }
+        }
+        if (amountInput && !amountInput.value) {
+          amountInput.value = Math.floor(1500 + Math.random() * 8000);
+        }
+        showToast("OCR analysis complete! Fields populated.", "success");
+      }, 1200);
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+// Submit Expense Claim
+function submitEmployeeExpenseClaim() {
+  const merchantVal = document.getElementById("emp-exp-merchant").value;
+  const amountVal = document.getElementById("emp-exp-amount").value;
+  const dateVal = document.getElementById("emp-exp-date").value;
+  const categoryVal = document.getElementById("emp-exp-category").value;
+  const gstinVal = document.getElementById("emp-exp-gstin").value;
+
+  if (!merchantVal || !amountVal) {
+    showToast("Please fill out Merchant name and Amount.", "error");
+    return;
+  }
+
+  const amt = parseFloat(amountVal);
+  if (isNaN(amt) || amt <= 0) {
+    showToast("Please enter a valid positive amount.", "error");
+    return;
+  }
+
+  // Determine submitter identity based on active persona
+  const isFounder = (activePersona === 'superadmin');
+  const submitterName = isFounder ? "Siddharth A." :
+                        (activePersona === 'hr') ? "Amit Kumar" :
+                        (activePersona === 'director') ? "Priya Patel" :
+                        (activePersona === 'manager') ? "Neha Gupta" :
+                        "Aditya Verma";
+  const submitterEmpId = isFounder ? "AL-001" :
+                         (activePersona === 'hr') ? "AL-HR-01" :
+                         (activePersona === 'director') ? "AL-DIR-01" :
+                         (activePersona === 'manager') ? "AL-MGR-01" :
+                         "AL-003";
+
+  // Auto-approve for Founder / CEO (superadmin) — no approval workflow needed
+  const claimStatus = isFounder ? "Approved" : "Pending";
+
+  // Create new claim object
+  const newClaim = {
+    id: "EXP-" + Math.floor(2050 + Math.random() * 8000),
+    employeeName: submitterName,
+    employeeId: submitterEmpId,
+    merchant: merchantVal,
+    category: categoryVal,
+    amount: amt,
+    gstin: gstinVal || "27GGGGG7777G7Z7",
+    date: dateVal || new Date().toISOString().split('T')[0],
+    complianceStatus: amt > 50000 ? "Flagged" : "Passed",
+    status: claimStatus
+  };
+
+  // Prepend to activeExpenses database
+  activeExpenses.unshift(newClaim);
+
+  // Recalculate totals & refresh UI
+  recalculateEmployeeStats();
+  
+  if (typeof renderFinanceTable === 'function') renderFinanceTable();
+  if (typeof renderApprovalQueue === 'function') renderApprovalQueue();
+  if (typeof recalculateDashboardStats === 'function') recalculateDashboardStats();
+
+  // Create audit log
+  generateAuditLog(
+    submitterName,
+    isFounder ? "Expense Claim Filed & Auto-Approved (Founder)" : "Expense Claim Filed",
+    JSON.stringify(newClaim)
+  );
+
+  // Reset inputs
+  document.getElementById("emp-exp-merchant").value = "";
+  document.getElementById("emp-exp-amount").value = "";
+  document.getElementById("emp-exp-gstin").value = "";
+  document.getElementById("emp-exp-file").value = "";
+  const status = document.getElementById("emp-exp-file-status");
+  if (status) status.innerText = "No file uploaded";
+  selectedReceiptDataUrl = null;
+  selectedReceiptFileName = "";
+
+  closeEmployeeAddExpenseModal();
+
+  if (isFounder) {
+    showToast("✅ Expense claim auto-approved — Founder privilege applied.", "success");
+  } else {
+    showToast("Expense claim filed successfully. Sent for manager approval.", "success");
+  }
+}
+
+// Recalculate employee summaries
+function recalculateEmployeeStats() {
+  const selfId = getActiveEmployeeId() || 'AL-003';
+  
+  // Calculate pending reimbursements for Aditya Verma
+  const employeePendingTotal = activeExpenses
+    .filter(e => (e.employeeId === selfId || e.employeeName === "Aditya Verma") && e.status === "Pending")
+    .reduce((sum, e) => sum + e.amount, 0);
+
+  const pendingEl = document.getElementById("emp-pending-claims-val");
+  if (pendingEl) {
+    pendingEl.innerText = "₹" + employeePendingTotal.toLocaleString('en-IN');
+  }
+}
+
+// Clock In / Clock Out simulated attendance timer
+let isEmployeeClockedIn = false;
+let employeeClockTimerInterval = null;
+let employeeClockSeconds = 0;
+
+function toggleEmployeeClock() {
+  const statusEl = document.getElementById("emp-clock-status-val");
+  const timerTextEl = document.getElementById("emp-clock-timer-text");
+  const barEl = document.getElementById("emp-clock-bar");
+
+  if (!statusEl) return;
+
+  isEmployeeClockedIn = !isEmployeeClockedIn;
+
+  if (isEmployeeClockedIn) {
+    statusEl.innerText = "CLOCKED IN";
+    statusEl.style.color = "var(--success)";
+    if (barEl) {
+      barEl.style.backgroundColor = "var(--success)";
+      barEl.style.width = "40%";
+    }
+    
+    // Start interval
+    employeeClockSeconds = 0;
+    if (employeeClockTimerInterval) clearInterval(employeeClockTimerInterval);
+    employeeClockTimerInterval = setInterval(() => {
+      employeeClockSeconds += 5; // fast forward to make it dynamic
+      const hrs = Math.floor(employeeClockSeconds / 3600);
+      const mins = Math.floor((employeeClockSeconds % 3600) / 60);
+      const secs = employeeClockSeconds % 60;
+      
+      let timeStr = "";
+      if (hrs > 0) timeStr += `${hrs}h `;
+      timeStr += `${mins}m ${secs}s elapsed`;
+      
+      if (timerTextEl) {
+        timerTextEl.innerText = `Shift: 09:30 AM - 06:30 PM • Active • ${timeStr}`;
+      }
+      
+      // Update progress bar width dynamically
+      if (barEl) {
+        const percent = Math.min(100, 40 + (employeeClockSeconds / 300) * 10);
+        barEl.style.width = `${percent}%`;
+      }
+    }, 1000);
+
+    // Log to SOC2
+    generateAuditLog(
+      "Aditya Verma",
+      "Employee Clock-In Event",
+      JSON.stringify({ timestamp: new Date().toISOString(), status: "IN" })
+    );
+
+    showToast("Clocked in successfully! Work card active.", "success");
+  } else {
+    statusEl.innerText = "CLOCKED OUT";
+    statusEl.style.color = "var(--danger)";
+    if (barEl) {
+      barEl.style.backgroundColor = "var(--danger)";
+      barEl.style.width = "0%";
+    }
+
+    if (employeeClockTimerInterval) {
+      clearInterval(employeeClockTimerInterval);
+      employeeClockTimerInterval = null;
+    }
+
+    const hrs = Math.floor(employeeClockSeconds / 3600);
+    const mins = Math.floor((employeeClockSeconds % 3600) / 60);
+    
+    if (timerTextEl) {
+      timerTextEl.innerText = `Shift completed. Total logged today: ${hrs}h ${mins}m.`;
+    }
+
+    // Log to SOC2
+    generateAuditLog(
+      "Aditya Verma",
+      "Employee Clock-Out Event",
+      JSON.stringify({ timestamp: new Date().toISOString(), status: "OUT", durationSeconds: employeeClockSeconds })
+    );
+
+    showToast("Clocked out successfully! Work card stopped.", "neutral");
+  }
+}
+
 
 

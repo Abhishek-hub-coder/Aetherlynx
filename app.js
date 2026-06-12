@@ -5,6 +5,41 @@
 
 // --- Global Application State ---
 
+let activeEmployeeId = "AL-001"; // Default active employee (Siddharth Rao)
+
+// Engineering & Product Sprint Board Tasks
+let engineeringTasks = [
+  { id: "TSK-001", title: "Refactor Database Query Indexes", assigneeId: "AL-008", status: "todo", difficulty: "Hard" },
+  { id: "TSK-002", title: "API Gateway Error Boundary Handling", assigneeId: "AL-012", status: "progress", difficulty: "Medium" },
+  { id: "TSK-003", title: "SOC2 Compliance Policy Enforcement", assigneeId: "AL-005", status: "review", difficulty: "Hard" },
+  { id: "TSK-004", title: "WhatsApp Webhook Secret Key Validation", assigneeId: "AL-002", status: "done", difficulty: "Easy" },
+  { id: "TSK-005", title: "CI/CD Pipeline Build Speed Optimisation", assigneeId: "AL-012", status: "todo", difficulty: "Medium" }
+];
+
+// Engineering Continuous Delivery Releases
+let engineeringReleases = [
+  { version: "v1.2.4", date: "2026-06-08 14:30:22", author: "Priya Menon", status: "Successful", commit: "43ee3ca" },
+  { version: "v1.2.3", date: "2026-06-01 10:15:40", author: "Amit Kumar", status: "Successful", commit: "a7e8e9b" },
+  { version: "v1.2.2", date: "2026-05-24 16:45:12", author: "Karthik Nair", status: "Successful", commit: "f6c2d1e" }
+];
+
+// Technical Documentation Pages
+let technicalDocuments = [
+  {
+    title: "System Architecture Overview",
+    content: "# AetherLynx System Architecture\n\nThis document describes the high-level architecture of AetherLynx OS.\n\n## Component Diagram\n```\n+------------------+\n|  Tide Bank Node  |\n+--------+---------+\n         |\n         v\n+--------+---------+       +----------------------+\n|  AetherLynx Core | <---> | SOC2 Audit Blockchain|\n+--------+---------+       +----------------------+\n         |\n         v\n+--------+---------+\n| Zoho Payroll Sync|\n+------------------+\n```\n\n## Security Guidelines\n- Tamper-evident SOC2 logging chains hashes sequentially.\n- All database queries must be parameterised to protect against SQL injection."
+  },
+  {
+    title: "Tide Bank Integration API",
+    content: "# Tide Bank Ledger Node Integration\n\nOur payroll payouts run on Tide Gateway Nodes. Below are the API connection details.\n\n## API Spec\n- **Endpoint**: `POST https://api.tide-gateway.net/v1/payouts`\n- **Auth**: Bearer OAuth 2.0 Web Token\n\n```json\n{\n  \"source_node\": \"NODE-AL-9283\",\n  \"destination_account\": \"TIDE-9912-8821\",\n  \"amount_inr\": 2545000,\n  \"rail\": \"IMPS\"\n}\n```"
+  },
+  {
+    title: "Compliance Security Standard",
+    content: "# SOC2 Compliance and Governance Guidelines\n\nWe enforce automatic compliance auditing for payroll calibrations and expense claims.\n\n## Policy Engine Rules\n- Claims exceeding Cap (e.g. ₹20K) require VP-level approval.\n- All critical events generate cryptographic hashes signed with SHA-256."
+  }
+];
+let activeDocIndex = 0;
+
 // 1. Expense Claims
 let activeExpenses = [
   {
@@ -620,7 +655,10 @@ const breadcrumbLabels = {
   unauthorized: "Access Denied",
   settings: "Settings Cockpit",
   rewards: "SaaS Rewards & Benefits Engine",
-  onboarding: "Employee Onboarding Centre"
+  onboarding: "Employee Onboarding Centre",
+  project: "Project Workspace",
+  releases: "Release Pipeline",
+  devdocs: "Technical Documentation"
 };
 
 const whatsappReceiptData = {
@@ -966,19 +1004,15 @@ window.addEventListener("DOMContentLoaded", () => {
 
 // Switch Sidebar Views (Replaced toasts with Breadcrumbs trail)
 function switchView(viewName) {
-  // Enforce actor-based entitlements limits
-  if (activePersona === 'employee') {
-    if (viewName !== 'dashboard' && viewName !== 'whatsapp' && viewName !== 'unauthorized' && viewName !== 'rewards') {
-      viewName = 'unauthorized';
-    }
-  } else if (activePersona === 'hr') {
-    if (viewName === 'cfo' || viewName === 'policy') {
-      viewName = 'unauthorized';
-    }
-  } else if (activePersona === 'director' || activePersona === 'manager') {
-    if (viewName === 'cfo' || viewName === 'policy' || viewName === 'compliance' || viewName === 'compliance-ai' || viewName === 'approvals' || viewName === 'onboarding') {
-      viewName = 'unauthorized';
-    }
+  // Enforce actor-based entitlements limits dynamically using AetherRBAC
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  if (viewName !== 'unauthorized' && !AetherRBAC.hasViewAccess(activeEmp, viewName)) {
+    generateAuditLog(
+      activeEmp.name,
+      "Access Violation Denied",
+      `Blocked unauthorized view transition attempt to: ${viewName}`
+    );
+    viewName = 'unauthorized';
   }
 
   document.querySelectorAll(".view-panel").forEach(panel => panel.classList.remove("active"));
@@ -1027,6 +1061,11 @@ function switchView(viewName) {
     renderActivePolicies();
   } else if (viewName === "org-chart") {
     switchOrgTab('interactive');
+  } else if (viewName === "compliance-ai") {
+    if (!window.regEngineInitialized) {
+      window.regEngineInitialized = true;
+      initRegulatoryEngine();
+    }
   } else if (viewName === "rewards") {
     // Sync admin tab button visibility based on persona
     const adminTabBtn = document.getElementById("btn-rewards-admin");
@@ -1410,18 +1449,20 @@ function renderApprovalQueue() {
   if (leavesContainer) leavesContainer.innerHTML = "";
   if (appraisalsContainer) appraisalsContainer.innerHTML = "";
 
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  const scope = AetherRBAC.getDataScope(activeEmp, "approvals");
+
   const visibleApprovals = approvalQueue.filter(appr => {
-    if (activePersona === 'superadmin') {
+    if (scope === "ALL") {
       return true;
     }
-    if (activePersona === 'hr') {
-      return appr.type === "Leave Request" || appr.type === "Appraisal Calibration" || appr.department === "HR" || appr.department === "Human Resources" || appr.department === "Operations";
-    }
-    if (activePersona === 'director') {
-      return appr.department === "Engineering" || appr.department === "DevOps";
-    }
-    if (activePersona === 'manager') {
-      return appr.department === "Marketing" || appr.department === "Sales";
+    if (scope === "DEPARTMENT") {
+      const appDept = appr.department || "";
+      const userDept = activeEmp.department;
+      if (userDept === "Human Resources") {
+        return appr.type === "Leave Request" || appr.type === "Appraisal Calibration" || appDept === "HR" || appDept === "Human Resources" || appDept === "Operations";
+      }
+      return appDept === userDept || (userDept === "Engineering" && appDept === "DevOps");
     }
     return false;
   });
@@ -1483,10 +1524,10 @@ function renderApprovalQueue() {
   // Render expenses
   if (expensesContainer) {
     visibleExpenses.forEach(exp => {
-      const badgeClass = exp.status === "FLAGGED" ? "badge-danger" : "badge-warning";
-      const badgeBg = exp.status === "FLAGGED" ? "rgba(239, 68, 68, 0.15)" : "rgba(245, 158, 11, 0.15)";
-      const badgeColor = exp.status === "FLAGGED" ? "var(--danger)" : "var(--warning)";
-      const badgeBorder = exp.status === "FLAGGED" ? "rgba(239, 68, 68, 0.3)" : "rgba(245, 158, 11, 0.3)";
+      const isMylar = exp.status === "MGR_SIGNED" || exp.status === "DIR_SIGNED";
+      const badgeBg = exp.status === "FLAGGED" ? "rgba(239, 68, 68, 0.15)" : (isMylar ? "rgba(139, 92, 246, 0.15)" : "rgba(245, 158, 11, 0.15)");
+      const badgeColor = exp.status === "FLAGGED" ? "var(--danger)" : (isMylar ? "#A78BFA" : "var(--warning)");
+      const badgeBorder = exp.status === "FLAGGED" ? "rgba(239, 68, 68, 0.3)" : (isMylar ? "rgba(139, 92, 246, 0.3)" : "rgba(245, 158, 11, 0.3)");
       
       const row = document.createElement("div");
       row.style.display = "flex";
@@ -1503,6 +1544,7 @@ function renderApprovalQueue() {
             ${exp.employeeName} 
             <span style="color: var(--text-disabled); font-weight: 400; margin: 0 4px;">·</span> 
             <span style="color: var(--text-secondary);">${exp.category}</span>
+            ${exp.signatures && exp.signatures.length > 0 ? `<br><span style="font-size: 10px; color: var(--text-disabled); font-family: var(--font-sans);">Signed by: ${exp.signatures.join(", ")}</span>` : ""}
           </span>
         </div>
         <div style="display: flex; align-items: center; gap: 20px;">
@@ -1527,7 +1569,12 @@ function renderApprovalQueue() {
       let badgeColor = "#60A5FA";
       let badgeBorder = "rgba(59, 130, 246, 0.3)";
       
-      if (lv.leaveType === "CASUAL") {
+      const isMylar = lv.status === "MGR_SIGNED" || lv.status === "DIR_SIGNED";
+      if (isMylar) {
+        badgeBg = "rgba(139, 92, 246, 0.15)";
+        badgeColor = "#A78BFA";
+        badgeBorder = "rgba(139, 92, 246, 0.3)";
+      } else if (lv.leaveType === "CASUAL") {
         badgeBg = "rgba(6, 182, 212, 0.15)";
         badgeColor = "#22D3EE";
         badgeBorder = "rgba(6, 182, 212, 0.3)";
@@ -1546,9 +1593,12 @@ function renderApprovalQueue() {
       
       row.innerHTML = `
         <div style="display: flex; align-items: center; gap: 16px;">
-          <span class="badge" style="background-color: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 2px; text-transform: uppercase; margin-left: 0; min-width: 60px; text-align: center;">${lv.leaveType}</span>
-          <span style="font-size: 13px; color: var(--text-primary); font-weight: 500; min-width: 100px;">${lv.employeeName}</span>
-          <span style="font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);">${lv.dates}</span>
+          <span class="badge" style="background-color: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 2px; text-transform: uppercase; margin-left: 0; min-width: 60px; text-align: center;">${lv.status && lv.status !== 'Pending' ? lv.status : lv.leaveType}</span>
+          <span style="font-size: 13px; color: var(--text-primary); font-weight: 500; min-width: 100px;">
+            ${lv.employeeName}
+            ${lv.signatures && lv.signatures.length > 0 ? `<br><span style="font-size: 10px; color: var(--text-disabled); font-family: var(--font-sans);">Signed by: ${lv.signatures.join(", ")}</span>` : ""}
+          </span>
+          <span style="font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);">${lv.dates || lv.dateRange}</span>
           <span style="font-size: 12px; color: var(--text-disabled); font-style: italic; margin-left: 8px;">"${lv.reason}"</span>
         </div>
         <div style="display: flex; align-items: center; gap: 20px;">
@@ -1568,9 +1618,11 @@ function renderApprovalQueue() {
   // Render appraisals
   if (appraisalsContainer) {
     visibleAppraisals.forEach(apr => {
-      const badgeBg = "rgba(245, 158, 11, 0.15)";
-      const badgeColor = "var(--warning)";
-      const badgeBorder = "rgba(245, 158, 11, 0.3)";
+      const isMylar = apr.status === "MGR_SIGNED" || apr.status === "DIR_SIGNED";
+      const badgeBg = isMylar ? "rgba(139, 92, 246, 0.15)" : "rgba(245, 158, 11, 0.15)";
+      const badgeColor = isMylar ? "#A78BFA" : "var(--warning)";
+      const badgeBorder = isMylar ? "rgba(139, 92, 246, 0.3)" : "rgba(245, 158, 11, 0.3)";
+      const statusText = apr.status && apr.status !== 'Pending' ? apr.status : 'CALIBRATE';
 
       const row = document.createElement("div");
       row.style.display = "flex";
@@ -1581,8 +1633,11 @@ function renderApprovalQueue() {
       
       row.innerHTML = `
         <div style="display: flex; align-items: center; gap: 16px;">
-          <span class="badge" style="background-color: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 2px; text-transform: uppercase; margin-left: 0; min-width: 60px; text-align: center;">CALIBRATE</span>
-          <span style="font-size: 13px; color: var(--text-primary); font-weight: 500; min-width: 100px;">${apr.employeeName}</span>
+          <span class="badge" style="background-color: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 2px; text-transform: uppercase; margin-left: 0; min-width: 60px; text-align: center;">${statusText}</span>
+          <span style="font-size: 13px; color: var(--text-primary); font-weight: 500; min-width: 100px;">
+            ${apr.employeeName}
+            ${apr.signatures && apr.signatures.length > 0 ? `<br><span style="font-size: 10px; color: var(--text-disabled); font-family: var(--font-sans);">Signed by: ${apr.signatures.join(", ")}</span>` : ""}
+          </span>
           <span style="font-size: 12px; color: var(--text-secondary);">
             ${apr.delta} 
             <span style="color: var(--success); font-weight: 600; margin-left: 8px;">${apr.percentage}</span>
@@ -1607,6 +1662,83 @@ function approveRequest(id) {
   const item = approvalQueue.find(a => a.id === id);
   if (!item) return;
 
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  const bracket = AetherRBAC.getSeniorityBracket(activeEmp);
+
+  // Initialize signatures list if not present
+  if (!item.signatures) {
+    item.signatures = [];
+  }
+
+  // Prevent duplicate signatures by the same user
+  if (item.signatures.includes(activeEmp.name)) {
+    showToast("You have already signed this approval request.", "warning");
+    return;
+  }
+
+  // Check if we can finalize it or if it needs escalation
+  let needsEscalation = false;
+  let nextStageMsg = "";
+  let targetStatus = "Approved";
+
+  // Conditions for multi-stage escalation:
+  // 1. Manager approving: any item needs Director/VP or C-Level finalization.
+  if (bracket === "Manager") {
+    needsEscalation = true;
+    targetStatus = "MGR_SIGNED";
+    nextStageMsg = "Awaiting VP/Director Approval";
+  } 
+  // 2. Director/VP approving:
+  else if (bracket === "Director" || bracket === "VP") {
+    // Check if it requires C-Level finalization:
+    // - Expense Claim with amount > 50K (or containing "L")
+    // - Appraisal Calibration
+    // - Marketing/Sales department requests
+    let isLargeExpense = false;
+    if (item.type === "Expense Claim" || item.type === "Reimbursement") {
+      const amtStr = String(item.amount);
+      if (amtStr.includes("L")) {
+        isLargeExpense = true;
+      } else {
+        const num = parseFloat(amtStr.replace(/[^0-9.]/g, ""));
+        if (amtStr.includes("K") && num * 1000 > 50000) {
+          isLargeExpense = true;
+        } else if (!amtStr.includes("K") && num > 50000) {
+          isLargeExpense = true;
+        }
+      }
+    }
+
+    const isAppraisal = item.type === "Appraisal Calibration";
+    const isSalesMktg = item.department === "Sales" || item.department === "Marketing" || item.department === "MKTG";
+
+    if (isLargeExpense || isAppraisal || isSalesMktg) {
+      needsEscalation = true;
+      targetStatus = "DIR_SIGNED";
+      nextStageMsg = "Awaiting COO/C-Level Signature";
+    }
+  }
+
+  // Record signature
+  item.signatures.push(activeEmp.name);
+
+  if (needsEscalation) {
+    item.status = targetStatus;
+    
+    // Log SOC2 audit trail
+    generateAuditLog(
+      activeEmp.name,
+      `Signed ${item.type} for ${item.employeeName} (${targetStatus})`,
+      `ID: ${item.id} | Signatures: ${item.signatures.join(", ")} | Status -> ${nextStageMsg}`
+    );
+
+    renderApprovalQueue();
+    recalculateDashboardStats();
+    showToast(`Signed by ${activeEmp.name}. ${nextStageMsg}.`, "success");
+    return;
+  }
+
+  // Otherwise, we finalize it!
   if (item.type === "Leave Request") {
     const matchingLeave = leaveRequests.find(l => l.id === id || (l.employeeName === item.employeeName && l.status === "Pending"));
     if (matchingLeave) {
@@ -1637,15 +1769,15 @@ function approveRequest(id) {
   approvalQueue = approvalQueue.filter(a => a.id !== id);
   renderApprovalQueue();
   recalculateDashboardStats();
-  
+
   // Log SOC2 audit trail
   generateAuditLog(
-    personaLabel(activePersona),
-    `Approved ${item.type} for ${item.employeeName}`,
-    `ID: ${item.id} | Status -> Approved`
+    activeEmp.name,
+    `Finalized Approved ${item.type} for ${item.employeeName}`,
+    `ID: ${item.id} | Signatures: ${item.signatures.join(", ")} | Status -> Approved`
   );
 
-  showToast(`Approved ${item.type} for ${item.employeeName}.`, "success");
+  showToast(`Approved & finalized ${item.type} for ${item.employeeName}.`, "success");
 }
 
 function rejectApproval(id) {
@@ -1686,7 +1818,6 @@ function rejectApproval(id) {
 
   showToast(`Rejected and returned ${item.type} for ${item.employeeName}.`, "danger");
 }
-
 
 // --- Predictive Analytics Dashboard Rendering ---
 function renderPredictiveDesk() {
@@ -1958,8 +2089,6 @@ function appraiseEmployee(id) {
   showToast(`Calibrated appraisal score graded for ${emp.name}.`, "success");
 }
 
-
-// --- Employee Lifecycle Directory Table Rendering with RBAC & Pagination ---
 let employeePage = 1;
 const employeeRowsPerPage = 25;
 
@@ -1969,45 +2098,17 @@ function changeEmployeePage(page) {
 }
 
 function getVisibleEmployeesForPersona(persona) {
-  if (persona === 'superadmin' || persona === 'hr') {
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  const scope = AetherRBAC.getDataScope(activeEmp, "employee_records");
+
+  if (scope === "ALL") {
     return employeesList;
-  } else if (persona === 'director') {
-    return employeesList.filter(e => e.department === 'Engineering');
-  } else if (persona === 'manager') {
-    const reports = new Set();
-    const queue = ["EMP-112"];
-    while (queue.length > 0) {
-      const currentId = queue.shift();
-      const directReports = employeesList.filter(e => e.managerId === currentId);
-      directReports.forEach(r => {
-        if (!reports.has(r)) {
-          reports.add(r);
-          queue.push(r.id);
-        }
-      });
-    }
-    const managerSelf = employeesList.find(e => e.id === "EMP-112");
-    if (managerSelf) reports.add(managerSelf);
-    return Array.from(reports);
-  } else if (persona === 'employee') {
-    const self = employeesList.find(e => e.id === 'AL-003');
-    const list = [];
-    if (self) {
-      list.push(self);
-      let current = self;
-      while (current && current.managerId) {
-        const mgr = employeesList.find(e => e.id === current.managerId);
-        if (mgr) {
-          list.push(mgr);
-          current = mgr;
-        } else {
-          break;
-        }
-      }
-    }
-    return list;
+  } else if (scope === "DEPARTMENT") {
+    return employeesList.filter(e => e.department === activeEmp.department);
+  } else if (scope === "OWN") {
+    return [activeEmp];
   }
-  return [];
+  return [activeEmp];
 }
 
 function formatLakhs(amount) {
@@ -2047,31 +2148,33 @@ function renderEmployeesTable() {
     let showSalary = false;
     let maskSalary = false;
 
-    if (activePersona === 'superadmin') {
+    const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+    const bracket = AetherRBAC.getSeniorityBracket(activeEmp);
+    const finScope = AetherRBAC.getDataScope(activeEmp, "financials");
+
+    if (activeEmp.id === emp.id) {
       showEmail = true;
       showSalary = true;
-    } else if (activePersona === 'hr') {
-      showEmail = true;
-      showSalary = true;
+    } else {
+      if (bracket === 'C-Level') {
+        showEmail = true;
+        showSalary = true;
+      } else if (bracket === 'VP' || bracket === 'Director') {
+        if (activeEmp.department === emp.department || finScope === 'ALL') {
+          showEmail = true;
+          showSalary = true;
+        }
+      } else if (bracket === 'Manager') {
+        const isReport = checkIsReport(activeEmp.id, emp.id);
+        if (isReport) {
+          showEmail = true;
+          showSalary = true;
+        }
+      }
+    }
+
+    if (activeEmp.department === "Human Resources" && bracket !== "C-Level") {
       maskSalary = true;
-    } else if (activePersona === 'director') {
-      if (emp.department === 'Engineering') {
-        showEmail = true;
-        showSalary = true;
-      }
-    } else if (activePersona === 'manager') {
-      const selfId = getActiveEmployeeId();
-      const isReport = checkIsReport(selfId, emp.id);
-      if (isReport || emp.id === selfId) {
-        showEmail = true;
-        showSalary = true;
-      }
-    } else if (activePersona === 'employee') {
-      const selfId = getActiveEmployeeId();
-      if (emp.id === selfId) {
-        showEmail = true;
-        showSalary = true;
-      }
     }
 
     const emailText = showEmail ? (emp.email || '-') : "••••••••";
@@ -2161,20 +2264,31 @@ function renderLeaveRequestsTable() {
   if (!tableBody) return;
   tableBody.innerHTML = "";
 
-  const pendingLeaves = leaveRequests.filter(lv => lv.status === "Pending");
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  const scope = AetherRBAC.getDataScope(activeEmp, "employee_records");
+
+  let visibleLeaves = leaveRequests.filter(lv => lv.status === "Pending");
+  if (scope === "DEPARTMENT") {
+    visibleLeaves = visibleLeaves.filter(lv => {
+      const emp = employeesList.find(e => e.id === lv.employeeId);
+      return emp && emp.department === activeEmp.department;
+    });
+  } else if (scope === "OWN") {
+    visibleLeaves = visibleLeaves.filter(lv => lv.employeeId === activeEmployeeId);
+  }
   
   const badge = document.getElementById("pending-leaves-count");
   if (badge) {
-    badge.innerText = pendingLeaves.length;
-    badge.style.display = pendingLeaves.length === 0 ? "none" : "inline-flex";
+    badge.innerText = visibleLeaves.length;
+    badge.style.display = visibleLeaves.length === 0 ? "none" : "inline-flex";
   }
 
-  if (pendingLeaves.length === 0) {
+  if (visibleLeaves.length === 0) {
     tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-disabled);padding:24px;">No pending leave requests found.</td></tr>`;
     return;
   }
 
-  pendingLeaves.forEach(lv => {
+  visibleLeaves.forEach(lv => {
     const row = document.createElement("tr");
     
     row.innerHTML = `
@@ -2237,7 +2351,20 @@ function renderFinanceTable() {
   if (!tableBody) return;
   tableBody.innerHTML = "";
 
-  const filtered = activeExpenses.filter(exp => {
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  const scope = AetherRBAC.getDataScope(activeEmp, "financials");
+
+  let visibleExpenses = activeExpenses;
+  if (scope === "DEPARTMENT") {
+    visibleExpenses = activeExpenses.filter(exp => {
+      const emp = employeesList.find(e => e.id === exp.employeeId || e.name === exp.employeeName);
+      return emp && emp.department === activeEmp.department;
+    });
+  } else if (scope === "OWN") {
+    visibleExpenses = activeExpenses.filter(exp => exp.employeeId === activeEmployeeId || exp.employeeName === activeEmp.name);
+  }
+
+  const filtered = visibleExpenses.filter(exp => {
     if (activeFilter === "all") return true;
     return exp.status === activeFilter;
   });
@@ -3303,87 +3430,128 @@ function changeEntity(val) {
 
 // 3. Swapper for Actor Personas (CFO, HR, Employee)
 function changePersona(val) {
-  activePersona = val;
+  // Map switcher values to activeEmployeeId and activePersona (backwards compatibility)
+  const personaToEmpMap = {
+    superadmin: { empId: "AL-001", role: "superadmin" },
+    hr: { empId: "AL-003", role: "hr" },
+    director: { empId: "AL-002", role: "director" },
+    manager: { empId: "AL-005", role: "manager" },
+    employee: { empId: "AL-012", role: "employee" },
+    finance_director: { empId: "AL-006", role: "director" },
+    hr_associate: { empId: "AL-011", role: "employee" },
+    karthik: { empId: "AL-008", role: "employee" }
+  };
+
+  const mapping = personaToEmpMap[val] || personaToEmpMap.superadmin;
+  activeEmployeeId = mapping.empId;
+  activePersona = mapping.role; // standard role
+  
+  // Set in localStorage
+  localStorage.setItem("aetherlynx_active_persona", val);
   
   // Always exit self-view overlay when persona switches
   resetEmployeeSelfView();
+
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  showToast(`Switched active profile to: ${activeEmp.name} (${activeEmp.role})`, "neutral");
   
-  showToast(`Switched active profile to: ${personaLabel(val)}`, "neutral");
-  
-  // Set persona class on body for CSS styling visibility while preserving other classes (like light-mode)
+  // Set persona class on body for CSS styling
   Array.from(document.body.classList).forEach(cls => {
     if (cls.startsWith("persona-")) {
       document.body.classList.remove(cls);
     }
   });
-  document.body.classList.add(`persona-${val}`);
+  document.body.classList.add(`persona-${activePersona}`);
   
-  // Toggle avatar name SA / AK / PP / NG / AV
+  // Toggle avatar name SA / AK / PP / NG / AV based on actual name initials
   const avatarUser = document.getElementById("avatar-user");
   if (avatarUser) {
-    if (val === 'superadmin') avatarUser.innerText = "SA";
-    else if (val === 'hr') avatarUser.innerText = "AK";
-    else if (val === 'director') avatarUser.innerText = "PP";
-    else if (val === 'manager') avatarUser.innerText = "NG";
-    else avatarUser.innerText = "AV";
+    const parts = activeEmp.name.split(" ");
+    avatarUser.innerText = parts.map(p => p[0]).join("").substring(0, 2).toUpperCase();
   }
+
+  // Update AI Overview Briefing text based on the employee's role/department
+  const aiOverviewText = document.getElementById("ai-overview-text");
+  if (aiOverviewText) {
+    if (activeEmp.department === 'Finance' || activePersona === 'cfo') {
+      aiOverviewText.innerText = "Marketing expenses rose 18% due to travel claims. Auto-payout approved 84% under-policy transactions. Q3 revenue projections adjusted down 2% pending SOC2 finalization.";
+    } else if (activeEmp.department === 'HR' || activePersona === 'hr') {
+      aiOverviewText.innerText = "Attrition anomaly detected: 2 senior engineers resigned this month. Benefit utilization is up 14% across the Engineering org. Onboarding compliance at 100%.";
+    } else if (activeEmp.department === 'Engineering') {
+      aiOverviewText.innerText = "Sprint velocity increased by 8 points. 3 compliance vulnerabilities flagged in the latest staging deploy. System latency normalized after database indexing.";
+    } else if (activePersona === 'superadmin') {
+      aiOverviewText.innerText = "System-wide anomaly scan complete. 2 brute-force attempts blocked. Database replication latency within tolerance. Server costs spiked by 12% on EU clusters.";
+    } else {
+      aiOverviewText.innerText = `You have 3 unread compliance notifications. Your latest expense report was approved. Team velocity is stable.`;
+    }
+  }
+
+  // Sync persona selector dropdown value
+  const personaSel = document.getElementById("persona-selector");
+  if (personaSel) personaSel.value = val;
   
   // Switch to proper dashboard view or redirect if restricted
   const execDashboard = document.getElementById("executive-dashboard-contents");
   const empDashboard = document.getElementById("employee-dashboard-contents");
+  const engDashboard = document.getElementById("engineering-dashboard-contents");
   
-  if (val === 'employee') {
+  const bracket = AetherRBAC.getSeniorityBracket(activeEmp);
+  
+  if (bracket === 'Associate') {
     if (execDashboard) execDashboard.classList.add("hidden");
+    if (engDashboard) engDashboard.classList.add("hidden");
     if (empDashboard) empDashboard.classList.remove("hidden");
     switchView('dashboard');
     if (typeof switchEmployeeTab === 'function') switchEmployeeTab('finances');
     if (typeof recalculateEmployeeStats === 'function') recalculateEmployeeStats();
   } else {
-    if (execDashboard) execDashboard.classList.remove("hidden");
-    if (empDashboard) empDashboard.classList.add("hidden");
-    
+    // Show proper dashboard or redirect if restricted
+    if (AetherRBAC.hasViewAccess(activeEmp, 'dashboard')) {
+      if (activeEmp.department === 'Engineering' || activeEmp.department === 'Product') {
+        if (execDashboard) execDashboard.classList.add("hidden");
+        if (empDashboard) empDashboard.classList.add("hidden");
+        if (engDashboard) engDashboard.classList.remove("hidden");
+        renderEngineeringDesk();
+      } else {
+        if (execDashboard) execDashboard.classList.remove("hidden");
+        if (empDashboard) empDashboard.classList.add("hidden");
+        if (engDashboard) engDashboard.classList.add("hidden");
+      }
+    } else {
+      if (execDashboard) execDashboard.classList.add("hidden");
+      if (empDashboard) empDashboard.classList.add("hidden");
+      if (engDashboard) engDashboard.classList.add("hidden");
+    }
+
     // Redirect restricted actors if in restricted administrative view
     const currentActiveView = document.querySelector(".view-panel.active");
-    if (val === 'hr') {
-      if (currentActiveView && (currentActiveView.id === 'cfo-view' || currentActiveView.id === 'policy-view')) {
-        switchView('dashboard');
-      }
-    } else if (val === 'director' || val === 'manager') {
-      if (currentActiveView && (currentActiveView.id === 'cfo-view' || currentActiveView.id === 'policy-view' || currentActiveView.id === 'compliance-view' || currentActiveView.id === 'compliance-ai-view')) {
-        switchView('dashboard');
+    if (currentActiveView) {
+      const viewName = currentActiveView.id.replace("-view", "");
+      if (!AetherRBAC.hasViewAccess(activeEmp, viewName)) {
+        // Find first allowed view
+        const firstAllowed = ["dashboard", "project", "workforce", "ledger"].find(v => AetherRBAC.hasViewAccess(activeEmp, v)) || "unauthorized";
+        switchView(firstAllowed);
       }
     }
   }
 
-  // Sidebar link visibility configurations
-  const hiddenButtonsMap = {
-    hr: ['btn-cfo', 'btn-policy'],
-    director: ['btn-cfo', 'btn-policy', 'btn-compliance', 'btn-compliance-ai', 'btn-onboarding'],
-    manager: ['btn-cfo', 'btn-policy', 'btn-compliance', 'btn-compliance-ai', 'btn-onboarding']
-  };
-
-  document.querySelectorAll(".nav-item").forEach(item => {
-    if (val === 'employee') {
-      if (item.id === 'btn-dashboard' || item.id === 'btn-rewards' || item.id === 'btn-whatsapp') {
-        item.style.display = "flex";
-      } else {
-        item.style.display = "none";
-      }
+  // Sidebar link visibility configurations dynamically controlled by AetherRBAC
+  document.querySelectorAll(".nav-menu .nav-item").forEach(item => {
+    const viewName = item.id.replace("btn-", "");
+    if (item.id === 'btn-org-chart' || item.id === 'btn-whatsapp' || item.id === 'btn-signout') return;
+    
+    if (AetherRBAC.hasViewAccess(activeEmp, viewName)) {
+      item.style.display = "flex";
     } else {
-      const hiddenIds = hiddenButtonsMap[val] || [];
-      if (hiddenIds.includes(item.id)) {
-        item.style.display = "none";
-      } else {
-        item.style.display = "flex";
-      }
+      item.style.display = "none";
     }
   });
 
   // Log SOC2 audit event
   generateAuditLog(
-    personaLabel(val),
+    activeEmp.name,
     "Actor Context Swap Request",
-    JSON.stringify({ activePersona: val })
+    JSON.stringify({ employeeId: activeEmployeeId, role: activeEmp.role, department: activeEmp.department })
   );
 
   // Refresh all views
@@ -3403,16 +3571,16 @@ function changePersona(val) {
   if (typeof renderRewardsCatalog === 'function') renderRewardsCatalog();
   if (typeof renderRewardsLedger === 'function') renderRewardsLedger();
   
-  // Toggle Award Points button for managers / admins
+  // Toggle Award Points button for managers / admins (enforce action access)
   const awardBtn = document.getElementById("btn-award-points");
   if (awardBtn) {
-    awardBtn.style.display = val === 'employee' ? 'none' : 'inline-block';
+    awardBtn.style.display = AetherRBAC.hasActionAccess(activeEmp, 'approve') ? 'inline-block' : 'none';
   }
 
   // Toggle Admin & Budgets Tab button in rewards view
   const adminTabBtn = document.getElementById("btn-rewards-admin");
   if (adminTabBtn) {
-    if (val === 'superadmin' || val === 'hr') {
+    if (activePersona === 'superadmin' || activePersona === 'hr' || activeEmp.department === 'Human Resources' || activeEmp.department === 'Operations') {
       adminTabBtn.style.display = "inline-block";
     } else {
       adminTabBtn.style.display = "none";
@@ -3425,14 +3593,25 @@ function changePersona(val) {
   // Toggle AI Compliance Report Generator for compliance folks (superadmin and hr)
   const complianceGenCard = document.getElementById("compliance-ai-generator-card");
   if (complianceGenCard) {
-    if (val === 'superadmin' || val === 'hr') {
+    if (activePersona === 'superadmin' || activePersona === 'hr' || activeEmp.department === 'Human Resources') {
       complianceGenCard.style.display = "block";
     } else {
       complianceGenCard.style.display = "none";
     }
   }
+
+  // Toggle Audit Ledger sub-tab visibility based on user seniority or custom roles with audit_logs / ledger access
+  const auditLedgerTab = document.getElementById("tab-ledger-audit");
+  if (auditLedgerTab) {
+    const hasAuditAccess = bracket === 'C-Level' || bracket === 'Director' || bracket === 'VP' || AetherRBAC.hasViewAccess(activeEmp, 'audit_logs') || AetherRBAC.hasViewAccess(activeEmp, 'ledger');
+    if (hasAuditAccess) {
+      auditLedgerTab.style.setProperty("display", "inline-block", "important");
+    } else {
+      auditLedgerTab.style.setProperty("display", "none", "important");
+    }
+  }
   
-  if (val === 'hr' || val === 'employee') {
+  if (activePersona === 'hr' || bracket === 'Associate') {
     currentInspectedId = null;
     const payslipEmpty = document.getElementById("payslip-empty");
     if (payslipEmpty) payslipEmpty.classList.remove("hidden");
@@ -3443,6 +3622,16 @@ function changePersona(val) {
     if (inspectorEmpty) inspectorEmpty.classList.remove("hidden");
     const inspectorContent = document.getElementById("inspector-content");
     if (inspectorContent) inspectorContent.classList.add("hidden");
+  }
+
+  // Load department-specific dashboard indicators
+  renderDepartmentalDashboard(activeEmp);
+
+  // Render project tasks and releases if Engineering/Product
+  if (activeEmp.department === 'Engineering' || activeEmp.department === 'Product') {
+     renderProjectTasks();
+     renderReleases();
+     renderDevDocs();
   }
 }
 
@@ -3574,6 +3763,29 @@ function toggleEmployeeSelfView() {
   const founderBadge= document.getElementById("founder-autoapprove-badge");
 
   if (isEmployeeSelfViewMode) {
+    // Close all open modals when entering employee self-view to prevent peeking/layering issues on the left
+    closeSearchModal();
+    closeAuditCertificateModal();
+    closeEmployeeInspector();
+    if (typeof closeCustomPerkModal === 'function') closeCustomPerkModal();
+    if (typeof closePartnerStorefront === 'function') closePartnerStorefront();
+    if (typeof closeAwardPointsModal === 'function') closeAwardPointsModal();
+    if (typeof closeMarketplaceModal === 'function') closeMarketplaceModal();
+    if (typeof closeDeveloperSpaceModal === 'function') closeDeveloperSpaceModal();
+    if (typeof closeAddServiceModal === 'function') closeAddServiceModal();
+    if (typeof closeShippingModal === 'function') closeShippingModal();
+    if (typeof closeEmployeePayModal === 'function') closeEmployeePayModal();
+    if (typeof closeEmployeeTaxFormsModal === 'function') closeEmployeeTaxFormsModal();
+    if (typeof closeEmployeeManageTaxModal === 'function') closeEmployeeManageTaxModal();
+    if (typeof closeEmployeePayslipsModal === 'function') closeEmployeePayslipsModal();
+    if (typeof closeEmployeeAddExpenseModal === 'function') closeEmployeeAddExpenseModal();
+    if (typeof closeEmployeeClaimsModal === 'function') closeEmployeeClaimsModal();
+    if (typeof closeCreateTaskModal === 'function') closeCreateTaskModal();
+    if (typeof closeWriteDocModal === 'function') closeWriteDocModal();
+    if (typeof closeRoleManagementModal === 'function') closeRoleManagementModal();
+    const memModal = document.getElementById("memory-audit-modal");
+    if (memModal) memModal.remove();
+
     // ── ENTER: move empDash into the fixed overlay body ──
     if (selfBody && empDash) {
       selfBody.innerHTML = "";           // clear loading placeholder
@@ -3687,42 +3899,57 @@ function mockSHA256(str) {
   return (hex + salt).substring(0, 64);
 }
 
-function generateAuditLog(actor, action, diff) {
-  const eventId = `EV-${Math.floor(1000 + Math.random() * 9000)}`;
-  const timestamp = new Date().toISOString().replace("T", " ").substring(0, 19);
-  const ip = "192.168.1.45";
-  
-  // Previous entry signature chaining to simulate a tamper-evident blockchain
-  const prevSignature = immutableAuditLogs.length > 0 ? immutableAuditLogs[0].signature : "0000000000000000000000000000000000000000000000000000000000000000";
-  const signatureRaw = eventId + timestamp + actor + action + diff + prevSignature;
-  const signature = mockSHA256(signatureRaw);
-  
-  const newLog = { eventId, timestamp, actor, ip, action, diff, signature };
-  immutableAuditLogs.unshift(newLog);
-  
-  // Update UI if audit ledger is active
-  renderAuditLedgerTable();
+async function generateAuditLog(actor, action, diff) {
+  try {
+    const token = localStorage.getItem("aetherlynx_auth_token");
+    if (!token) return;
+    await fetch('http://localhost:3001/api/audit/log', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ action, resource: actor, details: diff })
+    });
+    renderAuditLedgerTable();
+  } catch (e) {
+    console.error("Backend not reachable for audit logs", e);
+  }
 }
 
 // 5. Draw Audit Ledger
-function renderAuditLedgerTable() {
+async function renderAuditLedgerTable() {
   const tbody = document.getElementById("audit-ledger-body");
   if (!tbody) return;
-  tbody.innerHTML = "";
+  tbody.innerHTML = "<tr><td colspan='7'>Loading immutable logs...</td></tr>";
 
-  immutableAuditLogs.forEach(log => {
-    const row = document.createElement("tr");
-    row.innerHTML = `
-      <td><span style="font-family: monospace; font-weight:600; color:var(--accent);">${log.eventId}</span></td>
-      <td style="color:var(--text-secondary); font-size:11px;">${log.timestamp}</td>
-      <td><strong>${log.actor}</strong></td>
-      <td style="color:var(--text-disabled); font-family:monospace;">${log.ip}</td>
-      <td><strong style="color:var(--text-primary); font-size:12px;">${log.action}</strong></td>
-      <td><code style="font-size:10px; color:var(--warning); background:rgba(0,0,0,0.2); padding:2px 4px; border-radius:2px;">${log.diff}</code></td>
-      <td><span style="font-family:monospace; font-size:10px; color:var(--text-disabled);" title="${log.signature}">${log.signature.substring(0, 20)}...</span></td>
-    `;
-    tbody.appendChild(row);
-  });
+  try {
+    const token = localStorage.getItem("aetherlynx_auth_token");
+    if (!token) return;
+    const res = await fetch('http://localhost:3001/api/audit/logs', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error("Failed");
+    
+    const logs = await res.json();
+    tbody.innerHTML = "";
+    
+    logs.forEach(log => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td><span style="font-family: monospace; font-weight:600; color:var(--accent);">${log.id.split('-')[0]}</span></td>
+        <td style="color:var(--text-secondary); font-size:11px;">${new Date(log.timestamp).toLocaleString()}</td>
+        <td><strong>${log.actor ? log.actor.name : "System"}</strong></td>
+        <td style="color:var(--text-disabled); font-family:monospace;">${log.ipAddress || '192.168.1.45'}</td>
+        <td><strong style="color:var(--text-primary); font-size:12px;">${log.action}</strong></td>
+        <td><code style="font-size:10px; color:var(--warning); background:rgba(0,0,0,0.2); padding:2px 4px; border-radius:2px;">${log.details}</code></td>
+        <td><span style="font-family:monospace; font-size:10px; color:var(--text-disabled);" title="${log.cryptographicHash || log.id}">${(log.cryptographicHash || log.id).substring(0, 20)}...</span></td>
+      `;
+      tbody.appendChild(row);
+    });
+  } catch (e) {
+     tbody.innerHTML = "<tr><td colspan='7'>Failed to load audit ledger from backend. Check Node server.</td></tr>";
+  }
 }
 
 // 6. Ramp-style Policy Editor & List (Redesigned to populate rules table)
@@ -3867,12 +4094,7 @@ let missingDocuments = [
 ];
 
 function getActiveEmployeeId() {
-  if (activePersona === 'superadmin') return 'AL-001';
-  if (activePersona === 'hr') return 'AL-005';
-  if (activePersona === 'director') return 'AL-002';
-  if (activePersona === 'manager') return 'EMP-112';
-  if (activePersona === 'employee') return 'AL-003';
-  return null;
+  return activeEmployeeId;
 }
 
 function renderMissingDocuments() {
@@ -4504,46 +4726,64 @@ function generateMockEmployeesTree() {
 // ==========================================================================
 // B. Enterprise Login & Authentication Logic
 // ==========================================================================
-function handleLoginSubmit(e) {
+async function handleLoginSubmit(e) {
   e.preventDefault();
   
   const email = document.getElementById("login-email").value.trim();
-  const password = document.getElementById("login-password").value;
   const role = document.getElementById("login-role-select").value;
   const errorEl = document.getElementById("login-error");
   
-  // Basic credential checks: password length 4+ accepted
-  if (email && password.length >= 4) {
+  const personaToEmpMap = {
+    superadmin: "AL-001", hr: "AL-003", director: "AL-002",
+    manager: "AL-005", employee: "AL-012", finance_director: "AL-006",
+    hr_associate: "AL-011", karthik: "AL-008"
+  };
+  const targetEmpId = personaToEmpMap[role] || "AL-001";
+  
+  try {
+    const res = await fetch('http://localhost:3001/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ empId: targetEmpId })
+    });
+
+    if (!res.ok) {
+      if (errorEl) {
+        errorEl.innerText = "Login failed at backend API.";
+        errorEl.style.display = "block";
+      }
+      return;
+    }
+
+    const data = await res.json();
+    localStorage.setItem("aetherlynx_auth_token", data.token);
+
     if (errorEl) errorEl.style.display = "none";
-    
-    // Set Session values
     localStorage.setItem("aetherlynx_logged_in", "true");
     localStorage.setItem("aetherlynx_active_persona", role);
     
-    // Hide Overlay
     const overlay = document.getElementById("login-overlay");
     if (overlay) overlay.style.display = "none";
-    
     const appContainer = document.querySelector(".app-container");
     if (appContainer) appContainer.style.display = "flex";
     
-    // Sync persona selector value
     const personaSel = document.getElementById("persona-selector");
     if (personaSel) personaSel.value = role;
     
-    // Apply role context
     changePersona(role);
     
-    // Log SOC2 audit event
     generateAuditLog(
       personaLabel(role),
-      "User Authentication Success (Session Started)",
-      JSON.stringify({ email: email, roleClass: role })
+      "User Authentication Success (Session Started via Server)",
+      JSON.stringify({ empId: data.user.empId, role: data.user.role })
     );
     
-    showToast(`Welcome! Authorized session started as ${personaLabel(role)}.`, "success");
-  } else {
-    if (errorEl) errorEl.style.display = "block";
+    showToast(`Welcome! Authorized session started via Enterprise Backend.`, "success");
+  } catch (error) {
+    if (errorEl) {
+      errorEl.innerText = "Backend server not reachable. Run 'npm run dev' in backend folder.";
+      errorEl.style.display = "block";
+    }
   }
 }
 
@@ -6651,14 +6891,16 @@ function importDraftPolicy() {
   });
 }
 
-// --- Login UI Helper Functions ---
 function emailToRole(email) {
   const em = email.toLowerCase();
-  if (em.includes("siddharth") || em.includes("superadmin") || em.includes("admin")) return "superadmin";
-  if (em.includes("amit") || em.includes("hr")) return "hr";
-  if (em.includes("priya") || em.includes("director")) return "director";
-  if (em.includes("neha") || em.includes("manager")) return "manager";
-  if (em.includes("aditya") || em.includes("employee")) return "employee";
+  if (em.includes("siddharth")) return "superadmin";
+  if (em.includes("aditya")) return "hr";
+  if (em.includes("priya")) return "director";
+  if (em.includes("amit")) return "manager";
+  if (em.includes("rahul")) return "employee";
+  if (em.includes("rohit")) return "finance_director";
+  if (em.includes("ananya")) return "hr_associate";
+  if (em.includes("karthik")) return "karthik";
   return "superadmin"; // fallback default
 }
 
@@ -8817,5 +9059,1792 @@ function toggleEmployeeClock() {
   }
 }
 
+// ==========================================================================
+// ── RBAC & Departmental Dashboards Controller Functions ───────────────────
+// ==========================================================================
+
+function renderDepartmentalDashboard(activeEmp) {
+  const dept = activeEmp.department;
+  const bracket = AetherRBAC.getSeniorityBracket(activeEmp);
+  
+  // Update view header labels dynamically
+  const cockpitTitle = document.querySelector("#dashboard-view .view-title");
+  const cockpitSubtitle = document.querySelector("#dashboard-view .timestamp-label");
+  
+  if (cockpitTitle) {
+    cockpitTitle.innerText = `${dept} Operational Cockpit`;
+  }
+  if (cockpitSubtitle) {
+    cockpitSubtitle.innerText = `${bracket.toUpperCase()} VIEW · AUTONOMOUS COMPLIANCE DESK`;
+  }
+
+  // Update KPI scores based on department
+  const statWorkforceScore = document.getElementById("stat-workforce-score");
+  const complianceOverallVal = document.getElementById("compliance-overall-val");
+  
+  const cards = document.querySelectorAll("#dashboard-view .kpi-card");
+  if (cards.length >= 4) {
+    const bizCard = cards[0];
+    const wfCard = cards[1];
+    const compCard = cards[2];
+    const finCard = cards[3];
+    
+    if (dept === "Human Resources") {
+      // HR specific KPIs
+      bizCard.querySelector(".section-label").innerText = "ACTIVE HEADCOUNT";
+      bizCard.querySelector(".kpi-value").innerText = employeesList.length;
+      bizCard.querySelector("div[style*='font-size:10px']").innerText = "Total employees synced";
+      
+      wfCard.querySelector(".section-label").innerText = "RETENTION RATE";
+      wfCard.querySelector(".kpi-value").innerText = "98.4%";
+      wfCard.querySelector("div[style*='font-size:10px']").innerText = "Target: >95% • Healthy";
+      
+      compCard.querySelector(".section-label").innerText = "PENDING LEAVES";
+      const pendingLeaves = leaveRequests.filter(l => l.status === "Pending").length;
+      compCard.querySelector(".kpi-value").innerText = pendingLeaves;
+      compCard.querySelector("div[style*='font-size:10px']").innerText = "Requires manager signature";
+      
+      finCard.querySelector(".section-label").innerText = "CALIBRATION RATE";
+      finCard.querySelector(".kpi-value").innerText = "80%";
+      finCard.querySelector("div[style*='font-size:10px']").innerText = "Staff appraisals completed";
+      
+    } else if (dept === "Finance") {
+      // Finance specific KPIs
+      bizCard.querySelector(".section-label").innerText = "OPERATING MARGIN";
+      bizCard.querySelector(".kpi-value").innerText = "24.8%";
+      bizCard.querySelector("div[style*='font-size:10px']").innerText = "Q2 Projected profit margin";
+      
+      wfCard.querySelector(".section-label").innerText = "EXPENSE DISBURSEMENTS";
+      wfCard.querySelector(".kpi-value").innerText = "₹24.8L";
+      wfCard.querySelector("div[style*='font-size:10px']").innerText = "June payouts processed";
+      
+      compCard.querySelector(".section-label").innerText = "TDS LIABILITY";
+      compCard.querySelector(".kpi-value").innerText = "₹2.54L";
+      compCard.querySelector("div[style*='font-size:10px']").innerText = "Form 24Q filing computed";
+      
+      finCard.querySelector(".section-label").innerText = "RUNWAY PERIOD";
+      finCard.querySelector(".kpi-value").innerText = "18 Mos";
+      finCard.querySelector("div[style*='font-size:10px']").innerText = "Capital reserves healthy";
+      
+    } else if (dept === "Engineering" || dept === "Product") {
+      // Engineering specific KPIs
+      bizCard.querySelector(".section-label").innerText = "ACTIVE SPRINT";
+      bizCard.querySelector(".kpi-value").innerText = "Sprint 14";
+      bizCard.querySelector("div[style*='font-size:10px']").innerText = "Ends in 4 days";
+      
+      wfCard.querySelector(".section-label").innerText = "TASK COMPLETION";
+      wfCard.querySelector(".kpi-value").innerText = "76%";
+      wfCard.querySelector("div[style*='font-size:10px']").innerText = "Open sprint backlog issues";
+      
+      compCard.querySelector(".section-label").innerText = "TEST COVERAGE";
+      compCard.querySelector(".kpi-value").innerText = "96.2%";
+      compCard.querySelector("div[style*='font-size:10px']").innerText = "All unit suites passing";
+      
+      finCard.querySelector(".section-label").innerText = "CODE INTEGRITY";
+      finCard.querySelector(".kpi-value").innerText = "Passed";
+      finCard.querySelector("div[style*='font-size:10px']").innerText = "SOC2 audit logs matching";
+      
+    } else {
+      // Restore default executive widgets
+      bizCard.querySelector(".section-label").innerText = "BUSINESS HEALTH";
+      bizCard.querySelector(".kpi-value").innerText = "94%";
+      bizCard.querySelector("div[style*='font-size:10px']").innerText = "Target: 90% • Optimal";
+      
+      wfCard.querySelector(".section-label").innerText = "WORKFORCE HEALTH";
+      wfCard.querySelector(".kpi-value").innerText = "96%";
+      wfCard.querySelector("div[style*='font-size:10px']").innerText = "Burnout: Low • Active";
+      
+      compCard.querySelector(".section-label").innerText = "COMPLIANCE HUB";
+      compCard.querySelector(".kpi-value").innerText = "98.2%";
+      compCard.querySelector("div[style*='font-size:10px']").innerText = "ESI/PF/TDS Filings";
+      
+      finCard.querySelector(".section-label").innerText = "FINANCIAL RUNWAY";
+      finCard.querySelector(".kpi-value").innerText = "91%";
+      finCard.querySelector("div[style*='font-size:10px']").innerText = "Based on monthly burn rate";
+    }
+  }
+}
+
+// ── Project Kanban Board ──────────────────────────────────────────────────
+function renderProjectTasks() {
+  const container = document.getElementById("sprint-board-container");
+  if (!container) return;
+  container.innerHTML = "";
+
+  const columns = [
+    { id: "todo", label: "To Do", bg: "rgba(107,114,128,0.1)", border: "rgba(107,114,128,0.2)", color: "#9CA3AF" },
+    { id: "progress", label: "In Progress", bg: "rgba(59,130,246,0.1)", border: "rgba(59,130,246,0.2)", color: "#3B82F6" },
+    { id: "review", label: "In Review", bg: "rgba(245,158,11,0.1)", border: "rgba(245,158,11,0.2)", color: "#F59E0B" },
+    { id: "done", label: "Completed", bg: "rgba(16,185,129,0.1)", border: "rgba(16,185,129,0.2)", color: "#10B981" }
+  ];
+
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  const scope = AetherRBAC.getDataScope(activeEmp, "project_workspace");
+
+  columns.forEach(col => {
+    // Filter tasks based on status and user's RBAC scope
+    let filteredTasks = engineeringTasks.filter(t => t.status === col.id);
+    if (scope === "OWN") {
+      filteredTasks = filteredTasks.filter(t => t.assigneeId === activeEmployeeId);
+    }
+
+    const colDiv = document.createElement("div");
+    colDiv.style.cssText = `background: ${col.bg}; border: 1px solid ${col.border}; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px;`;
+    
+    colDiv.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid ${col.border}; padding-bottom: 8px; margin-bottom: 4px;">
+        <span style="font-size: 11px; font-weight: 700; color: ${col.color}; font-family: var(--font-sans); text-transform: uppercase;">${col.label}</span>
+        <span style="font-size: 10px; font-family: monospace; color: var(--text-disabled); font-weight: 700; background: rgba(0,0,0,0.2); padding: 1px 5px; border-radius: 3px;">${filteredTasks.length}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; flex-grow: 1; overflow-y: auto; max-height: 380px;" class="task-cards-list">
+        <!-- Cards inserted dynamically -->
+      </div>
+    `;
+
+    const cardsList = colDiv.querySelector(".task-cards-list");
+    filteredTasks.forEach(task => {
+      const assignee = employeesList.find(e => e.id === task.assigneeId) || { name: "Unassigned", role: "Developer" };
+      const diffColors = {
+        Easy: { bg: "rgba(16,185,129,0.1)", color: "#10B981" },
+        Medium: { bg: "rgba(245,158,11,0.1)", color: "#F59E0B" },
+        Hard: { bg: "rgba(239,68,68,0.1)", color: "#EF4444" }
+      };
+      const diffStyle = diffColors[task.difficulty] || diffColors.Easy;
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.cssText = `padding: 10px; background: var(--bg-l2); border: var(--border-card); border-radius: 4px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-sans);`;
+      
+      let nextBtnHtml = "";
+      if (col.id === "todo") {
+        nextBtnHtml = `<button onclick="moveTask('${task.id}', 'progress')" style="font-size:9px; background:#3B82F6; color:white; border:none; border-radius:2px; padding:2px 6px; cursor:pointer;">Start</button>`;
+      } else if (col.id === "progress") {
+        nextBtnHtml = `<button onclick="moveTask('${task.id}', 'review')" style="font-size:9px; background:#F59E0B; color:white; border:none; border-radius:2px; padding:2px 6px; cursor:pointer;">Submit Review</button>`;
+      } else if (col.id === "review") {
+        // Enforce role permission to approve/complete tasks
+        if (AetherRBAC.hasActionAccess(activeEmp, "approve")) {
+          nextBtnHtml = `<button onclick="moveTask('${task.id}', 'done')" style="font-size:9px; background:#10B981; color:white; border:none; border-radius:2px; padding:2px 6px; cursor:pointer;">Approve & Done</button>`;
+        } else {
+          nextBtnHtml = `<span style="font-size:9px; color:var(--text-disabled);">Awaiting Mgr approval</span>`;
+        }
+      }
+
+      card.innerHTML = `
+        <div style="font-size: 12px; font-weight: 600; color: var(--text-primary); line-height: 1.4;">${task.title}</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px;">
+          <span style="background: ${diffStyle.bg}; color: ${diffStyle.color}; font-weight: 700; padding: 1px 4px; border-radius: 2px; font-size: 9px;">${task.difficulty}</span>
+          <span style="color: var(--text-secondary); font-weight: 500;">${assignee.name}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.04); padding-top: 6px; margin-top: 2px;">
+          <span style="font-size: 9px; font-family: monospace; color: var(--text-disabled);">${task.id}</span>
+          ${nextBtnHtml}
+        </div>
+      `;
+      cardsList.appendChild(card);
+    });
+
+    container.appendChild(colDiv);
+  });
+}
+
+function moveTask(taskId, newStatus) {
+  const task = engineeringTasks.find(t => t.id === taskId);
+  if (!task) return;
+  
+  const oldStatus = task.status;
+  task.status = newStatus;
+  
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  
+  generateAuditLog(
+    activeEmp.name,
+    `Move Project Task Status (${task.id})`,
+    `Status updated from ${oldStatus} to ${newStatus}`
+  );
+  
+  renderProjectTasks();
+  if (typeof renderDashboardKanban === 'function') renderDashboardKanban();
+  showToast(`Task ${task.id} moved to ${newStatus.toUpperCase()}`, "success");
+}
+
+function openCreateTaskModal() {
+  const modal = document.getElementById("create-task-modal");
+  if (!modal) return;
+  
+  // Populate Assignee select dropdown
+  const select = document.getElementById("task-assignee-select");
+  if (select) {
+    select.innerHTML = "";
+    // Filter to Engineering & Product employees for clean display
+    const engStaff = employeesList.filter(e => e.department === "Engineering" || e.department === "Product");
+    engStaff.forEach(e => {
+      const opt = document.createElement("option");
+      opt.value = e.id;
+      opt.text = `${e.name} (${e.role})`;
+      opt.style.background = "var(--bg-l1)";
+      opt.style.color = "var(--text-primary)";
+      select.appendChild(opt);
+    });
+  }
+  
+  modal.style.display = "flex";
+}
+
+function closeCreateTaskModal() {
+  const modal = document.getElementById("create-task-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function submitCreateTask() {
+  const title = document.getElementById("task-title-input").value.trim();
+  const assigneeId = document.getElementById("task-assignee-select").value;
+  const status = document.getElementById("task-status-select").value;
+  const difficulty = document.getElementById("task-difficulty-select").value;
+  
+  if (!title) {
+    showToast("Please enter a task title.", "error");
+    return;
+  }
+  
+  const newTaskId = `TSK-${String(100 + engineeringTasks.length + 1).padStart(3, '0')}`;
+  const newTask = { id: newTaskId, title, assigneeId, status, difficulty };
+  engineeringTasks.push(newTask);
+  
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  generateAuditLog(
+    activeEmp.name,
+    `Create Project Task (${newTaskId})`,
+    JSON.stringify(newTask)
+  );
+  
+  closeCreateTaskModal();
+  renderProjectTasks();
+  if (typeof renderDashboardKanban === 'function') renderDashboardKanban();
+  document.getElementById("task-title-input").value = "";
+  showToast(`Task ${newTaskId} created successfully!`, "success");
+}
+
+// ── Continuous Delivery Releases ──────────────────────────────────────────
+function renderReleases() {
+  const container = document.getElementById("releases-list-container");
+  if (!container) return;
+  container.innerHTML = "";
+
+  engineeringReleases.forEach(rel => {
+    const card = document.createElement("div");
+    card.style.cssText = `padding: 10px; background: var(--bg-l2); border: var(--border-card); border-radius: 4px; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-sans); font-size: 11px;`;
+    card.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <strong style="color: #3B82F6; font-size: 12px;">${rel.version}</strong>
+        <span style="font-size: 9px; font-family: monospace; color: var(--text-disabled); background: rgba(0,0,0,0.2); padding: 1px 4px; border-radius: 2px;">${rel.commit}</span>
+      </div>
+      <div style="color: var(--text-secondary); line-height: 1.4;">Deployed by <strong>${rel.author}</strong></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--text-disabled); border-top: 1px solid rgba(255,255,255,0.03); padding-top: 4px; margin-top: 2px;">
+        <span>${rel.date}</span>
+        <span style="color: #10B981; font-weight: 700;">● ${rel.status}</span>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function triggerProductionDeployment() {
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  
+  // Enforce action permission (trigger deploy requires C-Level or VP Engineering)
+  if (!AetherRBAC.hasActionAccess(activeEmp, "approve") || (activeEmp.department !== "Engineering" && activeEmp.department !== "Operations")) {
+    showToast("Deployment Denied: Only Engineering Leadership or C-Level hold deployment privileges.", "error");
+    generateAuditLog(
+      activeEmp.name,
+      "Production Deployment Denied (Unauthorized Access Attempt)",
+      `Failed credentials check for deployment trigger.`
+    );
+    return;
+  }
+
+  const btn = document.getElementById("btn-trigger-deploy");
+  const consoleEl = document.getElementById("pipeline-log-console");
+  
+  if (btn) btn.disabled = true;
+  showToast("Triggering Continuous Deployment Pipeline...", "neutral");
+  
+  if (consoleEl) {
+    consoleEl.innerHTML += `<br><br><span style="color:#3B82F6;">[PIPELINE TRIGGERED] Authorized by ${activeEmp.name} (${activeEmp.role})</span>`;
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+  
+  setTimeout(() => {
+    if (consoleEl) {
+      consoleEl.innerHTML += `<br>[BUILD] Pulling latest git tree commit: 69b4356...`;
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+  }, 1000);
+
+  setTimeout(() => {
+    if (consoleEl) {
+      consoleEl.innerHTML += `<br>[TEST] Running integration testing checks on Tidal Ledger gateway nodes... Passed (100%)`;
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+  }, 2200);
+
+  setTimeout(() => {
+    if (consoleEl) {
+      consoleEl.innerHTML += `<br>[DEPLOY] Syncing production build cluster and releasing instances...`;
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+  }, 3500);
+
+  setTimeout(() => {
+    const nextVer = `v1.2.${engineeringReleases.length + 2}`;
+    const timestamp = new Date().toISOString().replace("T", " ").substring(0, 19);
+    
+    const newRelease = {
+      version: nextVer,
+      date: timestamp,
+      author: activeEmp.name,
+      status: "Successful",
+      commit: "69b4356"
+    };
+    
+    engineeringReleases.unshift(newRelease);
+    renderReleases();
+    
+    generateAuditLog(
+      activeEmp.name,
+      `Audited Production Release Deployed (${nextVer})`,
+      JSON.stringify(newRelease)
+    );
+    
+    if (consoleEl) {
+      consoleEl.innerHTML += `<br><span style="color:#10B981;">[PIPELINE SUCCESS] Release ${nextVer} successfully deployed to live cluster.</span>`;
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+    
+    if (btn) btn.disabled = false;
+    showToast(`Production Release ${nextVer} deployed successfully!`, "success");
+  }, 5000);
+}
+
+// ── Technical Documentation Wiki ──────────────────────────────────────────
+function renderDevDocs() {
+  const navMenu = document.getElementById("devdocs-nav-menu");
+  const contentBox = document.getElementById("devdocs-content-container");
+  if (!navMenu || !contentBox) return;
+
+  // Render Left navigation
+  navMenu.innerHTML = "";
+  technicalDocuments.forEach((doc, idx) => {
+    const btn = document.createElement("button");
+    btn.style.cssText = `text-align: left; padding: 10px 12px; font-size: 11px; font-family: var(--font-sans); font-weight: 500; border-radius: 4px; border: none; cursor: pointer; transition: all 0.2s;`;
+    if (idx === activeDocIndex) {
+      btn.style.background = "rgba(139,92,246,0.12)";
+      btn.style.color = "#C4B5FD";
+      btn.style.fontWeight = "700";
+    } else {
+      btn.style.background = "transparent";
+      btn.style.color = "var(--text-secondary)";
+    }
+    btn.innerText = doc.title;
+    btn.onclick = () => {
+      activeDocIndex = idx;
+      renderDevDocs();
+    };
+    navMenu.appendChild(btn);
+  });
+
+  // Render Active Document body
+  const doc = technicalDocuments[activeDocIndex];
+  if (!doc) {
+    contentBox.innerHTML = `<p style="color:var(--text-disabled); font-size:12px; text-align:center; padding:40px 0;">No document selected.</p>`;
+    return;
+  }
+
+  // Simple Markdown Parsing logic for documentation display
+  let htmlContent = doc.content
+    .replace(/^# (.*$)/gim, '<h2 style="font-family:\'Times New Roman\', serif; font-size: 24px; color:var(--text-primary); border-bottom: 1px solid var(--border-card); padding-bottom:8px; margin-top:0;">$1</h2>')
+    .replace(/^## (.*$)/gim, '<h3 style="font-size: 15px; color:#C4B5FD; margin-top:16px; margin-bottom:8px;">$1</h3>')
+    .replace(/^- (.*$)/gim, '<li style="font-size:12px; color:var(--text-secondary); margin-left:16px; line-height:1.6;">$1</li>')
+    .replace(/`([^`]+)`/gim, '<code style="font-family:monospace; background:rgba(0,0,0,0.3); padding:1px 4px; border-radius:2px; color:#F59E0B; font-size:11px;">$1</code>')
+    .replace(/```([^`]+)```/gim, '<pre style="background:#000000; border:1px solid rgba(255,255,255,0.06); padding:12px; border-radius:4px; font-family:monospace; font-size:11px; color:#A6E22E; overflow-x:auto; line-height:1.5; margin:10px 0;">$1</pre>');
+
+  contentBox.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:10px; margin-bottom:14px;">
+      <span style="font-size: 9px; font-family: monospace; color: var(--text-disabled); font-weight:700;">WIKI NODE PROTOCOL</span>
+      <span style="font-size: 10px; color: var(--text-disabled); font-family: var(--font-sans);">Index: 0${activeDocIndex+1} / 0${technicalDocuments.length}</span>
+    </div>
+    <div style="font-family: var(--font-sans); font-size:12px; line-height:1.6; color:var(--text-secondary); flex-grow:1;">
+      ${htmlContent}
+    </div>
+  `;
+}
+
+function openWriteDocModal() {
+  const modal = document.getElementById("write-doc-modal");
+  if (modal) modal.style.display = "flex";
+}
+
+function closeWriteDocModal() {
+  const modal = document.getElementById("write-doc-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function submitWriteDoc() {
+  const title = document.getElementById("doc-title-input").value.trim();
+  const content = document.getElementById("doc-content-input").value.trim();
+  
+  if (!title || !content) {
+    showToast("Please enter both a title and content.", "error");
+    return;
+  }
+  
+  const newDoc = { title, content };
+  technicalDocuments.push(newDoc);
+  activeDocIndex = technicalDocuments.length - 1;
+  
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  generateAuditLog(
+    activeEmp.name,
+    `Write Wiki Documentation Page (${title})`,
+    `Successfully saved new page to technical repository.`
+  );
+  
+  closeWriteDocModal();
+  renderDevDocs();
+  document.getElementById("doc-title-input").value = "";
+  document.getElementById("doc-content-input").value = "";
+  showToast(`Document "${title}" saved successfully!`, "success");
+}
+
+// ── Role Configuration & Assignments ──────────────────────────────────────
+function openRoleManagementModal() {
+  const modal = document.getElementById("role-management-modal");
+  if (!modal) return;
+
+  // Render view checklist options
+  const viewsList = document.getElementById("custom-role-views-list");
+  if (viewsList) {
+    viewsList.innerHTML = "";
+    const allViews = ["dashboard", "approvals", "cfo", "policy", "workforce", "compliance", "compliance-ai", "twin", "ledger", "audit_logs", "org-chart", "whatsapp", "rewards", "onboarding", "settings", "project", "releases", "devdocs"];
+    allViews.forEach(v => {
+      const label = document.createElement("label");
+      label.style.cssText = "display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-primary); cursor: pointer;";
+      label.innerHTML = `
+        <input type="checkbox" name="custom-views" value="${v}" style="cursor: pointer;" />
+        <span style="font-family: monospace;">${v}</span>
+      `;
+      viewsList.appendChild(label);
+    });
+  }
+
+  // Populate Assignee employees dropdown
+  const empSelect = document.getElementById("assign-role-employee");
+  if (empSelect) {
+    empSelect.innerHTML = "";
+    // Filter active employees and sort by name
+    const activeStaff = employeesList.filter(e => e.status === "Active" || e.status === "Onboarding");
+    activeStaff.forEach(e => {
+      const opt = document.createElement("option");
+      opt.value = e.id;
+      opt.text = `${e.name} (${e.role} - ${e.department})`;
+      opt.style.background = "var(--bg-l1)";
+      opt.style.color = "var(--text-primary)";
+      empSelect.appendChild(opt);
+    });
+  }
+
+  // Populate Custom Roles dropdown selector
+  const roleSelect = document.getElementById("assign-role-select");
+  if (roleSelect) {
+    // Retain "Standard" option, remove rest, then re-populate
+    roleSelect.innerHTML = `<option value="Standard">Use Designation Default</option>`;
+    const customs = AetherRBAC.getCustomRoleNames();
+    customs.forEach(roleName => {
+      const opt = document.createElement("option");
+      opt.value = roleName;
+      opt.text = roleName;
+      opt.style.background = "var(--bg-l1)";
+      opt.style.color = "var(--text-primary)";
+      roleSelect.appendChild(opt);
+    });
+  }
+
+  renderCustomRolesTable();
+  modal.style.display = "flex";
+}
+
+function closeRoleManagementModal() {
+  const modal = document.getElementById("role-management-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function renderCustomRolesTable() {
+  const tbody = document.getElementById("custom-roles-table-body");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+
+  const customs = AetherRBAC.getCustomRoleNames();
+  if (customs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="3" style="padding: 10px; text-align: center; color: var(--text-disabled);">No custom role groups configured.</td></tr>`;
+    return;
+  }
+
+  customs.forEach(roleName => {
+    const perms = AetherRBAC.getCustomRolePermissions(roleName);
+    const row = document.createElement("tr");
+    row.style.borderBottom = "1px solid rgba(255,255,255,0.03)";
+    row.innerHTML = `
+      <td style="padding: 8px; color: var(--text-primary); font-weight: 600;">${roleName}</td>
+      <td style="padding: 8px; color: var(--text-secondary); max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${perms.views.join(", ")}</td>
+      <td style="padding: 8px; text-align: right;">
+        <button onclick="deleteCustomRoleGroup('${roleName}')" style="background: none; border: none; color: #EF4444; cursor: pointer; font-size: 11px;">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function submitCreateCustomRole() {
+  const name = document.getElementById("custom-role-name").value.trim();
+  if (!name) {
+    showToast("Please enter a custom role name.", "error");
+    return;
+  }
+
+  const checkboxes = document.querySelectorAll("input[name='custom-views']:checked");
+  const selectedViews = Array.from(checkboxes).map(c => c.value);
+  
+  if (selectedViews.length === 0) {
+    showToast("Please check at least one view capability.", "error");
+    return;
+  }
+
+  // Default custom actions and resource scopes
+  const actions = ["view", "create", "edit"];
+  const scopes = {
+    employee_records: "DEPARTMENT",
+    financials: "OWN",
+    approvals: "DEPARTMENT",
+    project_workspace: "ALL",
+    policies: "OWN"
+  };
+
+  AetherRBAC.createCustomRole(name, selectedViews, actions, scopes);
+  
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  generateAuditLog(
+    activeEmp.name,
+    `Create Custom Security Role Group (${name})`,
+    `Allowed Views: ${selectedViews.join(", ")}`
+  );
+
+  document.getElementById("custom-role-name").value = "";
+  document.querySelectorAll("input[name='custom-views']").forEach(c => c.checked = false);
+  
+  renderCustomRolesTable();
+  openRoleManagementModal(); // refresh selects
+  showToast(`Custom role group "${name}" successfully configured.`, "success");
+}
+
+function deleteCustomRoleGroup(roleName) {
+  AetherRBAC.deleteCustomRole(roleName);
+  
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  generateAuditLog(
+    activeEmp.name,
+    `Delete Custom Security Role Group (${roleName})`,
+    `Role group removed from security registry.`
+  );
+  
+  renderCustomRolesTable();
+  openRoleManagementModal(); // refresh selects
+  showToast(`Role group "${roleName}" deleted.`, "success");
+}
+
+function submitAssignRole() {
+  const empId = document.getElementById("assign-role-employee").value;
+  const roleName = document.getElementById("assign-role-select").value;
+  
+  const emp = employeesList.find(e => e.id === empId);
+  if (!emp) return;
+
+  const oldRoleVal = emp.customRole || "Designation Default";
+  
+  if (roleName === "Standard") {
+    delete emp.customRole;
+  } else {
+    emp.customRole = roleName;
+  }
+
+  const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+  generateAuditLog(
+    activeEmp.name,
+    `Assign Security Role Override`,
+    `Employee: ${emp.name} (${emp.id}) | Access Override updated from "${oldRoleVal}" to "${roleName}"`
+  );
+
+  closeRoleManagementModal();
+  changePersona(document.getElementById("persona-selector").value); // Refresh active view context
+  showToast(`Security permissions updated for ${emp.name}.`, "success");
+}
+
+// ── Engineering Desk (VividFlow Layout) Renderers ───────────────────────────
+
+function renderEngineeringDesk() {
+  renderSprintBurndownChart();
+  renderDashboardKanban();
+  renderDashboardReleasePipeline();
+  renderGitCommitActivity();
+}
+
+function renderSprintBurndownChart() {
+  const container = document.getElementById("sprint-burndown-chart-container");
+  if (!container) return;
+
+  const width = container.clientWidth || 700;
+  const height = 180;
+  const paddingLeft = 40;
+  const paddingRight = 40;
+  const paddingTop = 20;
+  const paddingBottom = 30;
+
+  const chartWidth = width - paddingLeft - paddingRight;
+  const chartHeight = height - paddingTop - paddingBottom;
+
+  const totalDays = 10;
+  const startPoints = 80;
+
+  const idealPoints = [];
+  for (let d = 0; d <= totalDays; d++) {
+    idealPoints.push([d, startPoints * (1 - d / totalDays)]);
+  }
+
+  const actualPoints = [
+    [0, 80],
+    [1, 76],
+    [2, 74],
+    [3, 65],
+    [4, 60],
+    [5, 52],
+    [6, 45],
+    [7, 32],
+    [8, 22],
+    [9, 12],
+    [10, 5]
+  ];
+
+  const getX = (day) => paddingLeft + (day / totalDays) * chartWidth;
+  const getY = (pts) => paddingTop + chartHeight - (pts / startPoints) * chartHeight;
+
+  let gridLines = "";
+  for (let i = 0; i <= 4; i++) {
+    const yVal = startPoints * (i / 4);
+    const yPos = getY(yVal);
+    gridLines += `<line x1="${paddingLeft}" y1="${yPos}" x2="${width - paddingRight}" y2="${yPos}" stroke="rgba(255,255,255,0.05)" stroke-width="1" />`;
+    gridLines += `<text x="${paddingLeft - 10}" y="${yPos + 4}" fill="var(--text-disabled)" font-size="9" text-anchor="end" font-family="monospace">${yVal}</text>`;
+  }
+  for (let d = 0; d <= totalDays; d++) {
+    const xPos = getX(d);
+    gridLines += `<line x1="${xPos}" y1="${paddingTop}" x2="${xPos}" y2="${paddingTop + chartHeight}" stroke="rgba(255,255,255,0.05)" stroke-width="1" />`;
+    gridLines += `<text x="${xPos}" y="${paddingTop + chartHeight + 16}" fill="var(--text-disabled)" font-size="9" text-anchor="middle" font-family="monospace">Day ${d}</text>`;
+  }
+
+  let idealPath = "";
+  idealPoints.forEach((p, idx) => {
+    const cmd = idx === 0 ? "M" : "L";
+    idealPath += `${cmd} ${getX(p[0])} ${getY(p[1])}`;
+  });
+
+  let actualPath = "";
+  actualPoints.forEach((p, idx) => {
+    const cmd = idx === 0 ? "M" : "L";
+    actualPath += `${cmd} ${getX(p[0])} ${getY(p[1])}`;
+  });
+
+  let actualDots = "";
+  actualPoints.forEach(p => {
+    actualDots += `<circle cx="${getX(p[0])}" cy="${getY(p[1])}" r="3.5" fill="#10B981" stroke="var(--bg-l1)" stroke-width="1.5" />`;
+  });
+
+  container.innerHTML = `
+    <svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" style="overflow: visible;">
+      <defs>
+        <filter id="actual-glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" result="blur" />
+          <feComposite in="SourceGraphic" in2="blur" operator="over" />
+        </filter>
+      </defs>
+      ${gridLines}
+      <path d="${idealPath}" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-dasharray="4 4" opacity="0.8" />
+      <path d="${actualPath}" fill="none" stroke="#10B981" stroke-width="2.5" filter="url(#actual-glow)" />
+      ${actualDots}
+    </svg>
+  `;
+}
+
+function renderDashboardKanban() {
+  const container = document.getElementById("dashboard-kanban-board");
+  if (!container) return;
+  container.innerHTML = "";
+
+  const columns = [
+    { id: "todo", label: "Backlog", bg: "rgba(107,114,128,0.06)", border: "rgba(107,114,128,0.15)", color: "#9CA3AF" },
+    { id: "progress", label: "In Progress", bg: "rgba(59,130,246,0.06)", border: "rgba(59,130,246,0.15)", color: "#3B82F6" },
+    { id: "review", label: "Review", bg: "rgba(245,158,11,0.06)", border: "rgba(245,158,11,0.15)", color: "#F59E0B" },
+    { id: "done", label: "Done", bg: "rgba(16,185,129,0.06)", border: "rgba(16,185,129,0.15)", color: "#10B981" }
+  ];
+
+  columns.forEach(col => {
+    const colTasks = engineeringTasks.filter(t => t.status === col.id);
+    const colDiv = document.createElement("div");
+    colDiv.style.cssText = `background: ${col.bg}; border: 1px solid ${col.border}; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 8px;`;
+
+    colDiv.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid ${col.border}; padding-bottom: 6px; margin-bottom: 4px;">
+        <span style="font-size: 10px; font-weight: 700; color: ${col.color}; font-family: var(--font-sans); text-transform: uppercase;">${col.label}</span>
+        <span style="font-size: 9px; font-family: monospace; color: var(--text-disabled); font-weight: 700; background: rgba(0,0,0,0.2); padding: 1px 4px; border-radius: 2px;">${colTasks.length}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; flex-grow: 1; overflow-y: auto; max-height: 240px;" class="kanban-cards-list">
+        <!-- Cards inserted dynamically -->
+      </div>
+    `;
+
+    const cardsList = colDiv.querySelector(".kanban-cards-list");
+    colTasks.forEach(task => {
+      const assignee = employeesList.find(e => e.id === task.assigneeId) || { name: "Unassigned" };
+      const initials = assignee.name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
+
+      let est = task.estimate || "5 pts";
+      let priorityColor = "#F59E0B";
+      if (task.difficulty === "Hard") {
+        est = task.estimate || "8 pts";
+        priorityColor = "#EF4444";
+      } else if (task.difficulty === "Easy") {
+        est = task.estimate || "3 pts";
+        priorityColor = "#10B981";
+      }
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.cssText = `padding: 8px; background: var(--bg-l2); border: var(--border-card); border-radius: 3px; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-sans); font-size: 11px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;`;
+      card.onmouseover = () => {
+        card.style.transform = "translateY(-2px)";
+        card.style.boxShadow = "0 4px 12px rgba(0,0,0,0.2)";
+      };
+      card.onmouseout = () => {
+        card.style.transform = "translateY(0)";
+        card.style.boxShadow = "none";
+      };
+
+      card.innerHTML = `
+        <div style="font-weight: 600; color: var(--text-primary); line-height: 1.3;">${task.title}</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px;">
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <span style="display: inline-block; width: 6px; height: 6px; background: ${priorityColor}; border-radius: 50%;"></span>
+            <span style="font-size: 9px; color: var(--text-disabled); font-family: monospace;">${est}</span>
+          </div>
+          <div style="width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(135deg, #8B5CF6, #4F46E5); display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 700; color: white;" title="${assignee.name}">
+            ${initials}
+          </div>
+        </div>
+      `;
+
+      card.onclick = () => {
+        let nextStatus = "todo";
+        if (task.status === "todo") nextStatus = "progress";
+        else if (task.status === "progress") nextStatus = "review";
+        else if (task.status === "review") {
+          const activeEmp = employeesList.find(e => e.id === activeEmployeeId) || employeesList[0];
+          if (AetherRBAC.hasActionAccess(activeEmp, "approve")) {
+            nextStatus = "done";
+          } else {
+            showToast("Approval Denied: You need manager permissions to complete task reviews.", "error");
+            return;
+          }
+        } else if (task.status === "done") {
+          nextStatus = "todo";
+        }
+        
+        moveTask(task.id, nextStatus);
+        renderDashboardKanban();
+      };
+
+      cardsList.appendChild(card);
+    });
+
+    container.appendChild(colDiv);
+  });
+}
+
+function renderDashboardReleasePipeline() {
+  const container = document.getElementById("dashboard-release-pipeline");
+  if (!container) return;
+  container.innerHTML = "";
+
+  const lineDiv = document.createElement("div");
+  lineDiv.style.cssText = "position: absolute; left: 6px; top: 8px; bottom: 8px; width: 2px; background: var(--border-divider); z-index: 1;";
+  container.appendChild(lineDiv);
+
+  const lastRelease = engineeringReleases[0] || { version: "v1.2.4", date: "3 days ago", commit: "69b4356" };
+  let prodDeployTime = "3 days ago";
+  if (lastRelease.date.includes("-")) {
+    prodDeployTime = lastRelease.date.substring(5, 16);
+  }
+
+  const stages = [
+    { label: "Development (Dev)", status: "Active", color: "#10B981", time: "10 mins ago", commit: "69b4356" },
+    { label: "Staging Sandbox", status: "Syncing", color: "#10B981", time: "4 hrs ago", commit: "69b4356" },
+    { label: "User Acceptance (UAT)", status: "Testing", color: "#F59E0B", time: "1 day ago", commit: "43ee3ca" },
+    { label: "Production (Prod)", status: `Live (${lastRelease.version})`, color: "#3B82F6", time: prodDeployTime, commit: lastRelease.commit }
+  ];
+
+  stages.forEach(stg => {
+    const row = document.createElement("div");
+    row.style.cssText = "display: flex; gap: 12px; align-items: flex-start; z-index: 2; position: relative; font-family: var(--font-sans);";
+    
+    row.innerHTML = `
+      <div style="width: 14px; height: 14px; border-radius: 50%; background: var(--bg-l1); border: 2px solid ${stg.color}; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;">
+        <span style="display: block; width: 6px; height: 6px; border-radius: 50%; background: ${stg.color};"></span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <div style="font-size: 11px; font-weight: 700; color: var(--text-primary);">${stg.label}</div>
+        <div style="font-size: 9px; color: var(--text-disabled); font-family: var(--font-mono); display: flex; gap: 8px;">
+          <span>Status: <strong style="color: ${stg.color};">${stg.status}</strong></span>
+          <span>Commit: <strong style="color: var(--text-secondary);">${stg.commit}</strong></span>
+        </div>
+        <div style="font-size: 9px; color: var(--text-disabled);">Deployed ${stg.time}</div>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function renderGitCommitActivity() {
+  const container = document.getElementById("git-commit-chart-container");
+  if (!container) return;
+
+  const width = container.clientWidth || 700;
+  const height = 120;
+  const paddingLeft = 30;
+  const paddingRight = 20;
+  const paddingTop = 10;
+  const paddingBottom = 20;
+
+  const chartWidth = width - paddingLeft - paddingRight;
+  const chartHeight = height - paddingTop - paddingBottom;
+
+  const commitData = [
+    { date: "Jun 02", count: 12 },
+    { date: "Jun 03", count: 18 },
+    { date: "Jun 04", count: 15 },
+    { date: "Jun 05", count: 8 },
+    { date: "Jun 06", count: 4 },
+    { date: "Jun 07", count: 22 },
+    { date: "Jun 08", count: 19 },
+    { date: "Jun 09", count: 25 },
+    { date: "Jun 10", count: 14 },
+    { date: "Jun 11", count: 9 }
+  ];
+
+  const totalCommits = commitData.reduce((sum, item) => sum + item.count, 0);
+  const totalCountEl = document.getElementById("git-commit-total-count");
+  if (totalCountEl) totalCountEl.innerText = `Total: ${totalCommits} Commits`;
+
+  const maxCommits = Math.max(...commitData.map(d => d.count)) || 10;
+
+  const barWidth = (chartWidth / commitData.length) * 0.6;
+  const barGap = (chartWidth / commitData.length) * 0.4;
+
+  let barsHtml = "";
+  let labelsHtml = "";
+  let yAxisHtml = "";
+
+  yAxisHtml += `<line x1="${paddingLeft}" y1="${paddingTop}" x2="${paddingLeft}" y2="${paddingTop + chartHeight}" stroke="rgba(255,255,255,0.06)" />`;
+  const yTicks = [0, Math.floor(maxCommits / 2), maxCommits];
+  yTicks.forEach(tick => {
+    const yPos = paddingTop + chartHeight - (tick / maxCommits) * chartHeight;
+    yAxisHtml += `<line x1="${paddingLeft - 3}" y1="${yPos}" x2="${paddingLeft}" y2="${yPos}" stroke="rgba(255,255,255,0.15)" />`;
+    yAxisHtml += `<text x="${paddingLeft - 8}" y="${yPos + 3}" fill="var(--text-disabled)" font-size="8" text-anchor="end" font-family="monospace">${tick}</text>`;
+  });
+
+  commitData.forEach((d, idx) => {
+    const xPos = paddingLeft + idx * (barWidth + barGap) + barGap / 2;
+    const barHeight = (d.count / maxCommits) * chartHeight;
+    const yPos = paddingTop + chartHeight - barHeight;
+
+    barsHtml += `
+      <rect x="${xPos}" y="${yPos}" width="${barWidth}" height="${barHeight}" fill="url(#bar-gradient)" rx="2" style="cursor: pointer; transition: fill 0.2s;" onmouseover="this.setAttribute('fill', '#A78BFA')" onmouseout="this.setAttribute('fill', 'url(#bar-gradient)')">
+        <title>${d.count} commits on ${d.date}</title>
+      </rect>
+      <text x="${xPos + barWidth / 2}" y="${yPos - 4}" fill="var(--text-secondary)" font-size="8" text-anchor="middle" font-family="monospace">${d.count}</text>
+    `;
+
+    labelsHtml += `
+      <text x="${xPos + barWidth / 2}" y="${paddingTop + chartHeight + 14}" fill="var(--text-disabled)" font-size="8" text-anchor="middle" font-family="monospace">${d.date}</text>
+    `;
+  });
+
+  container.innerHTML = `
+    <svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" style="overflow: visible;">
+      <defs>
+        <linearGradient id="bar-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#8B5CF6" />
+          <stop offset="100%" stop-color="#3B82F6" />
+        </linearGradient>
+      </defs>
+      ${yAxisHtml}
+      ${barsHtml}
+      ${labelsHtml}
+    </svg>
+  `;
+}
 
 
+
+
+
+// ==========================================================================
+// REGULATORY INTELLIGENCE ENGINE — Live Government Crawl + RAG + AI Copilot
+// ==========================================================================
+
+// ── A. Regulatory Source Registry (26 Sources, 6 Jurisdictions) ────────────
+
+const REGULATORY_SOURCES = [
+  // 🇮🇳 INDIA
+  { id: 'rbi', name: 'Reserve Bank of India', code: 'RBI', jurisdiction: 'india', flag: '🇮🇳',
+    url: 'https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx', type: 'html',
+    category: 'banking' },
+  { id: 'sebi', name: 'Securities & Exchange Board of India', code: 'SEBI', jurisdiction: 'india', flag: '🇮🇳',
+    url: 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListingAll=yes&sid=1', type: 'html',
+    category: 'securities' },
+  { id: 'mca', name: 'Ministry of Corporate Affairs', code: 'MCA', jurisdiction: 'india', flag: '🇮🇳',
+    url: 'https://www.mca.gov.in/content/mca/global/en/acts-rules/ebooks.html', type: 'html',
+    category: 'corporate' },
+  { id: 'gst', name: 'GST Council / CBIC', code: 'GST', jurisdiction: 'india', flag: '🇮🇳',
+    url: 'https://cbic-gst.gov.in/gst-goods-services-rates.html', type: 'html',
+    category: 'tax' },
+  { id: 'irdai', name: 'Insurance Regulatory Authority', code: 'IRDAI', jurisdiction: 'india', flag: '🇮🇳',
+    url: 'https://irdai.gov.in/circulars', type: 'html',
+    category: 'insurance' },
+  { id: 'dpdp', name: 'Digital Personal Data Protection', code: 'DPDP', jurisdiction: 'india', flag: '🇮🇳',
+    url: 'https://www.meity.gov.in/data-protection-framework', type: 'html',
+    category: 'data-privacy' },
+
+  // 🇬🇧 UNITED KINGDOM
+  { id: 'fca', name: 'Financial Conduct Authority', code: 'FCA', jurisdiction: 'uk', flag: '🇬🇧',
+    url: 'https://www.fca.org.uk/news', type: 'rss',
+    category: 'financial' },
+  { id: 'pra', name: 'Prudential Regulation Authority', code: 'PRA', jurisdiction: 'uk', flag: '🇬🇧',
+    url: 'https://www.bankofengland.co.uk/prudential-regulation', type: 'rss',
+    category: 'prudential' },
+  { id: 'ico', name: 'Information Commissioner Office', code: 'ICO', jurisdiction: 'uk', flag: '🇬🇧',
+    url: 'https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/', type: 'rss',
+    category: 'data-privacy' },
+
+  // 🇪🇺 EUROPEAN UNION
+  { id: 'gdpr', name: 'GDPR / EDPB Updates', code: 'GDPR', jurisdiction: 'eu', flag: '🇪🇺',
+    url: 'https://edpb.europa.eu/news/news_en', type: 'html',
+    category: 'data-privacy' },
+  { id: 'dora', name: 'DORA (Digital Operational Resilience)', code: 'DORA', jurisdiction: 'eu', flag: '🇪🇺',
+    url: 'https://www.eiopa.europa.eu/publications_en', type: 'html',
+    category: 'resilience' },
+  { id: 'nis2', name: 'NIS2 Directive', code: 'NIS2', jurisdiction: 'eu', flag: '🇪🇺',
+    url: 'https://www.enisa.europa.eu/publications', type: 'html',
+    category: 'cybersecurity' },
+  { id: 'aiact', name: 'EU AI Act', code: 'AI Act', jurisdiction: 'eu', flag: '🇪🇺',
+    url: 'https://artificialintelligenceact.eu/', type: 'html',
+    category: 'ai-governance' },
+
+  // 🇸🇬 SINGAPORE
+  { id: 'mas', name: 'Monetary Authority of Singapore', code: 'MAS', jurisdiction: 'singapore', flag: '🇸🇬',
+    url: 'https://www.mas.gov.sg/regulation/notices', type: 'html',
+    category: 'banking' },
+  { id: 'pdpa', name: 'Personal Data Protection Act', code: 'PDPA', jurisdiction: 'singapore', flag: '🇸🇬',
+    url: 'https://www.pdpc.gov.sg/guidelines-and-consultation', type: 'html',
+    category: 'data-privacy' },
+
+  // 🇦🇪 UAE
+  { id: 'difc', name: 'DIFC / DFSA', code: 'DIFC', jurisdiction: 'uae', flag: '🇦🇪',
+    url: 'https://www.dfsa.ae/news-alerts', type: 'html',
+    category: 'financial' },
+  { id: 'adgm', name: 'Abu Dhabi Global Market', code: 'ADGM', jurisdiction: 'uae', flag: '🇦🇪',
+    url: 'https://www.adgm.com/media/announcements', type: 'html',
+    category: 'financial' },
+
+  // 🇸🇦 SAUDI ARABIA
+  { id: 'sama', name: 'Saudi Central Bank', code: 'SAMA', jurisdiction: 'saudi', flag: '🇸🇦',
+    url: 'https://www.sama.gov.sa/en-us/News/Pages/AllNews.aspx', type: 'html',
+    category: 'banking' },
+  { id: 'pdpl', name: 'Personal Data Protection Law', code: 'PDPL', jurisdiction: 'saudi', flag: '🇸🇦',
+    url: 'https://sdaia.gov.sa/', type: 'html',
+    category: 'data-privacy' }
+];
+
+const CORS_PROXY = 'https://api.allorigins.win/get?url=';
+
+// ── State ────────────────────────────────────────────────────────────────────
+let regulatoryKnowledgeBase = [];
+let regFeedLastSync = null;
+let regCrawlInProgress = false;
+let regVectorizer = null;
+let activeRegTab = 'feed';
+
+// ── B. Cached Fallback Regulatory Data ───────────────────────────────────────
+// Used when live crawl fails — ensures the UI is never blank
+const CACHED_REGULATORY_DATA = [
+  // 🇮🇳 India
+  { id: 'cache-rbi-001', title: 'RBI Master Direction on Digital Lending — Updated Guidelines on LSP Oversight', summary: 'Reserve Bank of India has issued updated master directions for Digital Lending under the Lending Service Provider (LSP) framework, mandating enhanced disclosure norms, direct disbursement to borrower accounts, and grievance redressal timelines within 30 days.', sourceUrl: 'https://rbi.org.in/Scripts/NotificationUser.aspx', regulator: 'RBI', jurisdiction: 'india', flag: '🇮🇳', publishedDate: new Date(Date.now() - 3600000 * 4), priority: 'critical', category: 'banking', keywords: ['digital lending', 'LSP', 'RBI', 'master direction', 'disclosure', 'grievance'] },
+  { id: 'cache-sebi-001', title: 'SEBI Circular: Enhanced KYC Norms for Foreign Portfolio Investors', summary: 'SEBI mandates additional KYC documentation for Category I and II FPIs, including beneficial ownership declarations, source of funds certification, and enhanced due diligence for high-risk jurisdictions.', sourceUrl: 'https://www.sebi.gov.in/legal/circulars', regulator: 'SEBI', jurisdiction: 'india', flag: '🇮🇳', publishedDate: new Date(Date.now() - 3600000 * 12), priority: 'high', category: 'securities', keywords: ['SEBI', 'KYC', 'FPI', 'foreign portfolio', 'beneficial ownership'] },
+  { id: 'cache-gst-001', title: 'GST Council 53rd Meeting: Rate Rationalisation on SaaS Products', summary: 'The GST Council in its 53rd meeting decided to rationalize GST rates on SaaS products from 18% to 12% for domestic B2B subscriptions and introduced a reverse charge mechanism for imported cloud services exceeding ₹50L/annum.', sourceUrl: 'https://cbic-gst.gov.in', regulator: 'GST', jurisdiction: 'india', flag: '🇮🇳', publishedDate: new Date(Date.now() - 86400000 * 2), priority: 'high', category: 'tax', keywords: ['GST', 'SaaS', 'rate rationalization', 'cloud services', 'reverse charge'] },
+  { id: 'cache-dpdp-001', title: 'DPDP Act Rules 2026: Data Fiduciary Obligations for HR Technology Platforms', summary: 'The Ministry of Electronics and IT has notified rules under the Digital Personal Data Protection Act prescribing consent management frameworks, data retention limits of 3 years for employee records, and mandatory Data Protection Impact Assessments for HR platforms processing data of more than 10,000 individuals.', sourceUrl: 'https://www.meity.gov.in/data-protection-framework', regulator: 'DPDP', jurisdiction: 'india', flag: '🇮🇳', publishedDate: new Date(Date.now() - 86400000 * 1), priority: 'critical', category: 'data-privacy', keywords: ['DPDP', 'data fiduciary', 'consent management', 'HR technology', 'DPIA', 'data retention'] },
+  { id: 'cache-mca-001', title: 'MCA: Companies (Accounts) Amendment Rules — ESG Reporting for Mid-Tier Companies', summary: 'Ministry of Corporate Affairs mandates ESG disclosures in annual reports for companies with turnover exceeding ₹500 Cr, extending Business Responsibility and Sustainability Reporting (BRSR) to mid-tier companies from FY 2026-27.', sourceUrl: 'https://www.mca.gov.in', regulator: 'MCA', jurisdiction: 'india', flag: '🇮🇳', publishedDate: new Date(Date.now() - 86400000 * 3), priority: 'medium', category: 'corporate', keywords: ['MCA', 'ESG', 'BRSR', 'annual report', 'sustainability', 'corporate governance'] },
+  { id: 'cache-irdai-001', title: 'IRDAI: Revised Guidelines on Group Health Insurance Portability', summary: 'IRDAI has issued revised guidelines allowing seamless portability of group health insurance benefits for employees changing jobs. Insurers must transfer accrued benefits within 14 working days of receiving the portability request.', sourceUrl: 'https://irdai.gov.in/circulars', regulator: 'IRDAI', jurisdiction: 'india', flag: '🇮🇳', publishedDate: new Date(Date.now() - 86400000 * 5), priority: 'medium', category: 'insurance', keywords: ['IRDAI', 'health insurance', 'portability', 'group insurance', 'employee benefits'] },
+
+  // 🇬🇧 UK
+  { id: 'cache-fca-001', title: 'FCA PS25/3: Consumer Duty — Board Reporting Requirements', summary: 'The FCA publishes final rules on Consumer Duty board-level reporting, requiring firms to produce annual Consumer Duty reports by Q1 2027 with metrics on customer outcomes, complaints, and product fair value assessments.', sourceUrl: 'https://www.fca.org.uk/publications', regulator: 'FCA', jurisdiction: 'uk', flag: '🇬🇧', publishedDate: new Date(Date.now() - 3600000 * 8), priority: 'critical', category: 'financial', keywords: ['FCA', 'Consumer Duty', 'board reporting', 'customer outcomes', 'fair value'] },
+  { id: 'cache-pra-001', title: 'PRA CP15/26: Operational Resilience — Third-Party Risk Management', summary: 'PRA consults on enhanced requirements for managing outsourced third-party arrangements under the operational resilience framework, including mandatory exit strategies and concentration risk assessments for critical service providers.', sourceUrl: 'https://www.bankofengland.co.uk/prudential-regulation', regulator: 'PRA', jurisdiction: 'uk', flag: '🇬🇧', publishedDate: new Date(Date.now() - 86400000 * 4), priority: 'high', category: 'prudential', keywords: ['PRA', 'operational resilience', 'third-party risk', 'outsourcing', 'concentration risk'] },
+  { id: 'cache-ico-001', title: 'ICO Enforcement: £2.1M Fine for Employee Data Breach at UK Payroll Provider', summary: 'The Information Commissioner has fined a UK-based payroll services provider £2.1M for inadequate security measures leading to exposure of 450,000 employee records including salary data, bank details, and National Insurance numbers.', sourceUrl: 'https://ico.org.uk/action-weve-taken/enforcement/', regulator: 'ICO', jurisdiction: 'uk', flag: '🇬🇧', publishedDate: new Date(Date.now() - 86400000 * 1), priority: 'critical', category: 'data-privacy', keywords: ['ICO', 'enforcement', 'data breach', 'payroll', 'employee data', 'fine', 'GDPR'] },
+
+  // 🇪🇺 EU
+  { id: 'cache-gdpr-001', title: 'EDPB Guidelines 02/2026: Cross-Border Data Transfers Post-Adequacy Review', summary: 'The European Data Protection Board publishes updated guidelines on cross-border data transfers following the adequacy review of the EU-US Data Privacy Framework, introducing additional safeguards for HR data transfers to third countries.', sourceUrl: 'https://edpb.europa.eu/news/news_en', regulator: 'GDPR', jurisdiction: 'eu', flag: '🇪🇺', publishedDate: new Date(Date.now() - 86400000 * 2), priority: 'critical', category: 'data-privacy', keywords: ['GDPR', 'EDPB', 'cross-border', 'data transfer', 'adequacy', 'HR data', 'safeguards'] },
+  { id: 'cache-dora-001', title: 'DORA: ICT Risk Management Framework Implementation Deadline Extended', summary: 'European supervisory authorities announce a 6-month extension for DORA ICT risk management framework compliance for mid-tier financial entities, pushing the full compliance deadline to January 2027.', sourceUrl: 'https://www.eiopa.europa.eu', regulator: 'DORA', jurisdiction: 'eu', flag: '🇪🇺', publishedDate: new Date(Date.now() - 86400000 * 3), priority: 'high', category: 'resilience', keywords: ['DORA', 'ICT risk', 'operational resilience', 'financial entities', 'compliance deadline'] },
+  { id: 'cache-nis2-001', title: 'NIS2 Directive: Mandatory Incident Reporting Thresholds Published', summary: 'ENISA publishes technical guidance on NIS2 mandatory incident reporting thresholds, specifying 24-hour early warning and 72-hour full notification requirements for essential and important entities across 18 critical sectors.', sourceUrl: 'https://www.enisa.europa.eu', regulator: 'NIS2', jurisdiction: 'eu', flag: '🇪🇺', publishedDate: new Date(Date.now() - 86400000 * 6), priority: 'high', category: 'cybersecurity', keywords: ['NIS2', 'incident reporting', 'ENISA', 'cybersecurity', 'critical infrastructure'] },
+  { id: 'cache-aiact-001', title: 'EU AI Act: High-Risk AI System Classification for HR Recruitment Tools', summary: 'European Commission publishes delegated regulation classifying AI-based recruitment screening, employee monitoring, and automated performance evaluation tools as high-risk AI systems requiring conformity assessments and human oversight mechanisms.', sourceUrl: 'https://artificialintelligenceact.eu', regulator: 'AI Act', jurisdiction: 'eu', flag: '🇪🇺', publishedDate: new Date(Date.now() - 86400000 * 1), priority: 'critical', category: 'ai-governance', keywords: ['AI Act', 'high-risk', 'HR recruitment', 'employee monitoring', 'conformity assessment', 'human oversight'] },
+
+  // 🇸🇬 Singapore
+  { id: 'cache-mas-001', title: 'MAS Notice PSN05: AML/CFT Requirements for Payment Service Providers', summary: 'MAS issues enhanced AML/CFT requirements for digital payment token service providers, mandating travel rule compliance for transactions exceeding S$1,500 and enhanced CDD for high-risk customers from FATF greylist jurisdictions.', sourceUrl: 'https://www.mas.gov.sg/regulation/notices', regulator: 'MAS', jurisdiction: 'singapore', flag: '🇸🇬', publishedDate: new Date(Date.now() - 86400000 * 2), priority: 'high', category: 'banking', keywords: ['MAS', 'AML', 'CFT', 'payment service', 'travel rule', 'digital payment token'] },
+  { id: 'cache-pdpa-001', title: 'PDPC Advisory: Revised Employee Consent Framework for Biometric Data', summary: 'Singapore PDPC issues advisory guidelines on collecting and processing biometric data (fingerprint, facial recognition) of employees, requiring deemed consent notices and 12-month data retention caps.', sourceUrl: 'https://www.pdpc.gov.sg', regulator: 'PDPA', jurisdiction: 'singapore', flag: '🇸🇬', publishedDate: new Date(Date.now() - 86400000 * 4), priority: 'medium', category: 'data-privacy', keywords: ['PDPA', 'biometric data', 'employee consent', 'fingerprint', 'facial recognition', 'retention'] },
+
+  // 🇦🇪 UAE
+  { id: 'cache-difc-001', title: 'DFSA Rulebook Amendment: Virtual Asset Service Provider Licensing', summary: 'DFSA amends the DIFC rulebook to introduce a dedicated licensing regime for Virtual Asset Service Providers (VASPs), prescribing minimum capital requirements of $500K, segregated custody standards, and quarterly AML compliance audits.', sourceUrl: 'https://www.dfsa.ae', regulator: 'DIFC', jurisdiction: 'uae', flag: '🇦🇪', publishedDate: new Date(Date.now() - 86400000 * 3), priority: 'medium', category: 'financial', keywords: ['DFSA', 'DIFC', 'VASP', 'virtual assets', 'licensing', 'crypto', 'custody'] },
+  { id: 'cache-adgm-001', title: 'ADGM Guidance: Employment Regulations Amendment — Remote Work Framework', summary: 'ADGM issues updated employment regulations permitting registered entities to employ full-time remote workers from approved jurisdictions, subject to annual compliance attestations and data localization requirements for UAE-sourced financial data.', sourceUrl: 'https://www.adgm.com/media/announcements', regulator: 'ADGM', jurisdiction: 'uae', flag: '🇦🇪', publishedDate: new Date(Date.now() - 86400000 * 5), priority: 'medium', category: 'financial', keywords: ['ADGM', 'remote work', 'employment regulations', 'data localization', 'compliance attestation'] },
+
+  // 🇸🇦 Saudi Arabia
+  { id: 'cache-sama-001', title: 'SAMA Circular: Open Banking API Standards v2.0', summary: 'Saudi Central Bank publishes Open Banking API Standards v2.0, mandating all licensed banks to expose account information and payment initiation APIs by Q4 2026, with enhanced security standards including mTLS and OAuth 2.0 FAPI compliance.', sourceUrl: 'https://www.sama.gov.sa', regulator: 'SAMA', jurisdiction: 'saudi', flag: '🇸🇦', publishedDate: new Date(Date.now() - 86400000 * 1), priority: 'high', category: 'banking', keywords: ['SAMA', 'open banking', 'API', 'payment initiation', 'mTLS', 'FAPI'] },
+  { id: 'cache-pdpl-001', title: 'PDPL Implementation Rules: Cross-Border Data Transfer Mechanisms', summary: 'Saudi Data & AI Authority (SDAIA) publishes implementing rules for the Personal Data Protection Law (PDPL), specifying approved cross-border data transfer mechanisms including standard contractual clauses, binding corporate rules, and adequacy determinations for 14 whitelisted jurisdictions.', sourceUrl: 'https://sdaia.gov.sa', regulator: 'PDPL', jurisdiction: 'saudi', flag: '🇸🇦', publishedDate: new Date(Date.now() - 86400000 * 6), priority: 'high', category: 'data-privacy', keywords: ['PDPL', 'SDAIA', 'cross-border', 'data transfer', 'SCC', 'BCR', 'adequacy'] }
+];
+
+// Compliance deadlines (static, enriched by live crawl when available)
+const REGULATORY_DEADLINES = [
+  { title: 'TDS Form 24Q Filing', regulator: 'CBDT', jurisdiction: 'india', flag: '🇮🇳', date: '2026-06-07', priority: 'critical' },
+  { title: 'PF Monthly Contribution Deposit', regulator: 'EPFO', jurisdiction: 'india', flag: '🇮🇳', date: '2026-06-15', priority: 'high' },
+  { title: 'ESI Contribution Filing', regulator: 'ESIC', jurisdiction: 'india', flag: '🇮🇳', date: '2026-06-15', priority: 'high' },
+  { title: 'GSTR-3B Monthly Return', regulator: 'GST', jurisdiction: 'india', flag: '🇮🇳', date: '2026-06-20', priority: 'high' },
+  { title: 'Professional Tax Payment', regulator: 'State', jurisdiction: 'india', flag: '🇮🇳', date: '2026-06-21', priority: 'medium' },
+  { title: 'FCA Consumer Duty Annual Board Report', regulator: 'FCA', jurisdiction: 'uk', flag: '🇬🇧', date: '2026-07-31', priority: 'critical' },
+  { title: 'GDPR DPIA Submission (Annual)', regulator: 'EDPB', jurisdiction: 'eu', flag: '🇪🇺', date: '2026-06-30', priority: 'high' },
+  { title: 'DORA ICT Risk Assessment Filing', regulator: 'ESA', jurisdiction: 'eu', flag: '🇪🇺', date: '2026-07-15', priority: 'high' },
+  { title: 'MAS AML/CFT Annual Return', regulator: 'MAS', jurisdiction: 'singapore', flag: '🇸🇬', date: '2026-06-28', priority: 'medium' },
+  { title: 'SAMA Open Banking API Compliance Deadline', regulator: 'SAMA', jurisdiction: 'saudi', flag: '🇸🇦', date: '2026-09-30', priority: 'high' },
+  { title: 'DPDP Act — DPIA Deadline for Large Fiduciaries', regulator: 'MEITY', jurisdiction: 'india', flag: '🇮🇳', date: '2026-08-15', priority: 'critical' },
+  { title: 'EU AI Act — High-Risk System Registration', regulator: 'EC', jurisdiction: 'eu', flag: '🇪🇺', date: '2026-12-31', priority: 'critical' }
+];
+
+
+// ── C. Crawler Layer ────────────────────────────────────────────────────────
+
+async function fetchViaProxy(url) {
+  try {
+    const resp = await fetch(CORS_PROXY + encodeURIComponent(url), { signal: AbortSignal.timeout(8000) });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    return data.contents || '';
+  } catch (e) {
+    return null; // Signal failure, will use cache
+  }
+}
+
+async function crawlSingleSource(source) {
+  const html = await fetchViaProxy(source.url);
+  if (!html) return [];
+
+  try {
+    if (source.type === 'rss') {
+      return parseRSSContent(html, source);
+    } else {
+      return parseHTMLContent(html, source);
+    }
+  } catch (e) {
+    return [];
+  }
+}
+
+function parseRSSContent(xmlString, source) {
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlString, 'application/xml');
+    const items = doc.querySelectorAll('item, entry');
+    const results = [];
+    items.forEach((item, i) => {
+      if (i >= 10) return; // Cap at 10 per source
+      const title = (item.querySelector('title') || {}).textContent || '';
+      const desc = (item.querySelector('description, summary, content') || {}).textContent || '';
+      const link = (item.querySelector('link') || {}).textContent || (item.querySelector('link') || {}).getAttribute('href') || source.url;
+      const pubDate = (item.querySelector('pubDate, published, updated') || {}).textContent || '';
+      if (title.trim()) {
+        results.push(normalizeRegDocument({
+          title: title.trim(),
+          description: stripHtml(desc).substring(0, 500),
+          link: link.trim(),
+          pubDate: pubDate
+        }, source));
+      }
+    });
+    return results;
+  } catch (e) { return []; }
+}
+
+function parseHTMLContent(htmlString, source) {
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlString, 'text/html');
+    const results = [];
+
+    // Generic extraction: look for article-like elements, tables, list items with links
+    const candidates = doc.querySelectorAll('article, .news-item, .notification-row, tr[class], .list-item, .views-row, li a, h3 a, h4 a, .title a');
+    const seen = new Set();
+
+    candidates.forEach((el, i) => {
+      if (i >= 12 || results.length >= 10) return;
+      const anchor = el.tagName === 'A' ? el : el.querySelector('a');
+      const title = (anchor ? anchor.textContent : el.textContent || '').trim().substring(0, 200);
+      const href = anchor ? (anchor.getAttribute('href') || '') : '';
+
+      if (title.length > 15 && !seen.has(title.substring(0, 40))) {
+        seen.add(title.substring(0, 40));
+        let fullLink = href;
+        if (href && !href.startsWith('http')) {
+          try { fullLink = new URL(href, source.url).href; } catch(_) { fullLink = source.url; }
+        }
+        results.push(normalizeRegDocument({
+          title: title,
+          description: (el.textContent || '').trim().substring(0, 300),
+          link: fullLink || source.url,
+          pubDate: ''
+        }, source));
+      }
+    });
+    return results;
+  } catch (e) { return []; }
+}
+
+function extractDeadlinesFromDoc(doc) {
+  const text = doc.title + ' ' + doc.summary;
+  const regex = /\b(deadline|filing|submission|effective|by|before)[\s:]*([0-9]{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?:\s+[0-9]{4})?)\b/gi;
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    const dateStr = match[2];
+    try {
+      let d = new Date(dateStr);
+      if (isNaN(d.getTime())) {
+        d = new Date(dateStr + " " + new Date().getFullYear());
+      }
+      if (!isNaN(d.getTime()) && d > new Date()) {
+        const existing = REGULATORY_DEADLINES.find(x => x.title.substring(0, 40) === doc.title.substring(0, 40) && x.regulator === doc.regulator);
+        if (!existing) {
+          REGULATORY_DEADLINES.push({
+            title: doc.title.substring(0, 80) + (doc.title.length > 80 ? '...' : ''),
+            regulator: doc.regulator,
+            jurisdiction: doc.jurisdiction,
+            flag: doc.flag,
+            date: d.toISOString().split('T')[0],
+            priority: doc.priority
+          });
+        }
+      }
+    } catch(e) {}
+  }
+}
+
+function stripHtml(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return tmp.textContent || tmp.innerText || '';
+}
+
+
+// ── D. Document Normalization Engine ─────────────────────────────────────────
+
+function normalizeRegDocument(rawDoc, source) {
+  const pubDate = parseRegDate(rawDoc.pubDate);
+  const titleLower = (rawDoc.title + ' ' + rawDoc.description).toLowerCase();
+  return {
+    id: 'reg-' + source.id + '-' + hashString(rawDoc.title).toString(36),
+    title: cleanRegText(rawDoc.title),
+    summary: cleanRegText(rawDoc.description || ''),
+    fullText: cleanRegText(rawDoc.title + '. ' + (rawDoc.description || '')),
+    sourceUrl: rawDoc.link || source.url,
+    regulator: source.code,
+    jurisdiction: source.jurisdiction,
+    flag: source.flag,
+    publishedDate: pubDate,
+    priority: classifyRegPriority(titleLower),
+    category: source.category,
+    keywords: extractRegKeywords(rawDoc.title + ' ' + (rawDoc.description || '')),
+    cached: false
+  };
+}
+
+function cleanRegText(text) {
+  return (text || '').replace(/\s+/g, ' ').replace(/<[^>]*>/g, '').trim();
+}
+
+function parseRegDate(dateStr) {
+  if (!dateStr) return new Date(Date.now() - 86400000 * Math.floor(Math.random() * 7));
+  const d = new Date(dateStr);
+  return isNaN(d.getTime()) ? new Date(Date.now() - 86400000 * Math.floor(Math.random() * 7)) : d;
+}
+
+function classifyRegPriority(text) {
+  const critical = ['enforcement', 'fine', 'penalty', 'mandatory', 'deadline', 'breach', 'violation', 'urgent', 'immediate', 'critical', 'high-risk', 'banned', 'suspended'];
+  const high = ['amendment', 'revised', 'updated', 'new regulation', 'circular', 'directive', 'guideline', 'compliance', 'requirement', 'notice', 'consultation'];
+  const medium = ['advisory', 'guidance', 'framework', 'report', 'review', 'assessment', 'proposal', 'discussion'];
+
+  if (critical.some(k => text.includes(k))) return 'critical';
+  if (high.some(k => text.includes(k))) return 'high';
+  if (medium.some(k => text.includes(k))) return 'medium';
+  return 'low';
+}
+
+function extractRegKeywords(text) {
+  const stop = new Set(['the','a','an','and','or','but','in','on','at','to','for','of','is','it','that','this','with','from','by','as','are','was','were','be','been','being','have','has','had','do','does','did','will','would','shall','should','may','might','can','could','not','no','nor','its','their','our','your','his','her','we','they','he','she','all','each','every','both','few','more','most','other','some','such','than','too','very','just','also','into','over','after','before','between','under','above','about','up','down','out','off','then','once','here','there','when','where','why','how','what','which','who','whom','these','those']);
+  return text.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(w => w.length > 2 && !stop.has(w));
+}
+
+function hashString(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash);
+}
+
+
+// ── E. TF-IDF Vectorizer + Cosine Similarity ────────────────────────────────
+
+class RegVectorizer {
+  constructor() {
+    this.vocabulary = new Map(); // term -> index
+    this.idf = new Map();       // term -> IDF score
+    this.docVectors = [];       // array of sparse vectors
+    this.documents = [];        // reference to indexed documents
+  }
+
+  fit(documents) {
+    this.documents = documents;
+    this.vocabulary.clear();
+    this.idf.clear();
+    this.docVectors = [];
+
+    const N = documents.length;
+    if (N === 0) return;
+
+    // Step 1: Build vocabulary and document frequency
+    const df = new Map();
+    let termIdx = 0;
+
+    documents.forEach(doc => {
+      const terms = this._tokenize(doc.fullText + ' ' + doc.keywords.join(' '));
+      const uniqueTerms = new Set(terms);
+      uniqueTerms.forEach(t => {
+        if (!this.vocabulary.has(t)) {
+          this.vocabulary.set(t, termIdx++);
+        }
+        df.set(t, (df.get(t) || 0) + 1);
+      });
+    });
+
+    // Step 2: Compute IDF
+    this.vocabulary.forEach((idx, term) => {
+      const docFreq = df.get(term) || 1;
+      this.idf.set(term, Math.log((N + 1) / (docFreq + 1)) + 1); // Smoothed IDF
+    });
+
+    // Step 3: Compute TF-IDF vectors for all documents
+    documents.forEach(doc => {
+      const vec = this._vectorize(doc.fullText + ' ' + doc.keywords.join(' '));
+      this.docVectors.push(vec);
+    });
+  }
+
+  search(query, topK = 5) {
+    if (this.documents.length === 0) return [];
+    const queryVec = this._vectorize(query);
+    const scores = [];
+
+    this.docVectors.forEach((docVec, i) => {
+      const sim = this._cosineSimilarity(queryVec, docVec);
+      if (sim > 0.01) {
+        scores.push({ index: i, score: sim, document: this.documents[i] });
+      }
+    });
+
+    scores.sort((a, b) => b.score - a.score);
+    return scores.slice(0, topK);
+  }
+
+  _tokenize(text) {
+    return (text || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(w => w.length > 2);
+  }
+
+  _vectorize(text) {
+    const terms = this._tokenize(text);
+    const tf = new Map();
+    terms.forEach(t => tf.set(t, (tf.get(t) || 0) + 1));
+
+    const vec = new Map();
+    tf.forEach((count, term) => {
+      if (this.vocabulary.has(term) && this.idf.has(term)) {
+        const tfidf = (count / terms.length) * this.idf.get(term);
+        vec.set(this.vocabulary.get(term), tfidf);
+      }
+    });
+    return vec;
+  }
+
+  _cosineSimilarity(vecA, vecB) {
+    let dot = 0, magA = 0, magB = 0;
+    vecA.forEach((val, key) => {
+      magA += val * val;
+      if (vecB.has(key)) dot += val * vecB.get(key);
+    });
+    vecB.forEach(val => magB += val * val);
+    magA = Math.sqrt(magA);
+    magB = Math.sqrt(magB);
+    if (magA === 0 || magB === 0) return 0;
+    return dot / (magA * magB);
+  }
+
+  getVocabSize() { return this.vocabulary.size; }
+}
+
+
+// ── F. RAG Compliance Copilot ────────────────────────────────────────────────
+
+function queryComplianceCopilot() {
+  const input = document.getElementById('reg-copilot-input');
+  if (!input) return;
+  const query = input.value.trim();
+  if (!query) { showToast('Please enter a compliance question.', 'neutral'); return; }
+
+  const statusEl = document.getElementById('reg-copilot-status');
+  const responseEl = document.getElementById('reg-copilot-response');
+  const logEl = document.getElementById('reg-copilot-log');
+  if (statusEl) statusEl.innerText = 'SEARCHING...';
+
+  // Log the retrieval step
+  const timestamp = new Date().toLocaleTimeString('en-GB');
+  if (logEl) {
+    logEl.innerHTML += `<div style="color: var(--success);">[${timestamp}] QUERY: "${query.substring(0, 50)}..."</div>`;
+    logEl.innerHTML += `<div>[${timestamp}] Tokenizing query...</div>`;
+  }
+
+  // Ensure vectorizer is fitted
+  if (!regVectorizer || regVectorizer.documents.length === 0) {
+    if (regulatoryKnowledgeBase.length === 0) {
+      loadCachedRegData();
+    }
+    regVectorizer = new RegVectorizer();
+    regVectorizer.fit(regulatoryKnowledgeBase);
+    updateRegKBStats();
+  }
+
+  if (logEl) {
+    logEl.innerHTML += `<div>[${timestamp}] Computing TF-IDF vectors...</div>`;
+    logEl.innerHTML += `<div>[${timestamp}] Running cosine similarity search over ${regulatoryKnowledgeBase.length} documents...</div>`;
+  }
+
+  // Retrieve top matches
+  const results = regVectorizer.search(query, 6);
+
+  if (logEl) {
+    logEl.innerHTML += `<div style="color: var(--success);">[${timestamp}] Retrieved ${results.length} relevant documents (threshold: 0.01)</div>`;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // Build response
+  if (results.length === 0) {
+    if (responseEl) {
+      responseEl.innerHTML = `
+        <div class="copilot-response-card">
+          <h3>NO RELEVANT REGULATIONS FOUND</h3>
+          <p style="color: var(--text-secondary); font-size: 12px;">The knowledge base did not return results matching your query. Try:</p>
+          <ul style="font-size: 11px; color: var(--text-secondary); padding-left: 16px; margin: 8px 0;">
+            <li>Using specific regulatory terms (e.g., "DPDP consent management")</li>
+            <li>Naming a specific regulator (e.g., "RBI digital lending")</li>
+            <li>Refreshing the regulatory feed to index more documents</li>
+          </ul>
+        </div>`;
+    }
+    if (statusEl) statusEl.innerText = '0 RESULTS';
+    return;
+  }
+
+  const topScore = results[0].score;
+  const confidence = Math.min(Math.round(topScore * 350), 97);
+
+  // Build synthesized answer from top results
+  let synthesized = '';
+  const topDocs = results.slice(0, 3);
+  topDocs.forEach((r, i) => {
+    if (i === 0) {
+      synthesized += r.document.summary;
+    } else {
+      // Add supplementary context from other results
+      const sentences = r.document.summary.split('. ').filter(s => s.length > 20);
+      if (sentences.length > 0) {
+        synthesized += ' Additionally, ' + sentences[0].toLowerCase() + '.';
+      }
+    }
+  });
+
+  // Build citations
+  let citationsHtml = '';
+  results.forEach((r, i) => {
+    const scorePercent = Math.round(r.score * 100);
+    citationsHtml += `
+      <div class="copilot-citation">
+        <span class="cite-num">[${i + 1}]</span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span class="cite-title">${r.document.title}</span>
+          <span class="cite-source">${r.document.flag} ${r.document.regulator} · ${r.document.jurisdiction.toUpperCase()} · Relevance: ${scorePercent}%
+            ${r.document.cached ? ' · <span class="reg-cached-badge">CACHED</span>' : ''}
+          </span>
+        </div>
+        <a href="${r.document.sourceUrl}" target="_blank" rel="noopener" style="color: var(--success); font-size: 10px; text-decoration: none; flex-shrink: 0;" title="Open source">↗</a>
+      </div>`;
+  });
+
+  if (responseEl) {
+    responseEl.innerHTML = `
+      <div class="copilot-response-card">
+        <h3>REGULATORY ANALYSIS</h3>
+        <p>${synthesized}</p>
+        <div style="margin-top: 16px;">
+          <span style="font-family: var(--font-mono), monospace; font-size: 10px; color: var(--text-disabled); display: block; margin-bottom: 8px;">CITED SOURCES (${results.length} documents retrieved)</span>
+          ${citationsHtml}
+        </div>
+        <div class="copilot-confidence">
+          <span>Confidence: <strong style="color: ${confidence > 70 ? 'var(--success)' : confidence > 40 ? 'var(--warning)' : 'var(--danger)'};">${confidence}%</strong></span>
+          <span>·</span>
+          <span>${results.length} sources matched</span>
+          <span>·</span>
+          <span>Vocab: ${regVectorizer ? regVectorizer.getVocabSize() : 0} terms</span>
+          <span>·</span>
+          <span>Index: TF-IDF</span>
+        </div>
+      </div>`;
+  }
+
+  if (statusEl) statusEl.innerText = `${results.length} RESULTS · ${confidence}% CONF`;
+
+  // SOC2 audit log
+  generateAuditLog(
+    personaLabel(activePersona),
+    'Compliance Copilot RAG Query',
+    JSON.stringify({ query: query.substring(0, 80), results: results.length, confidence: confidence + '%' })
+  );
+}
+
+
+// ── G. Live Feed Renderer & UI Controllers ──────────────────────────────────
+
+function loadCachedRegData() {
+  // Load cached fallback data with cached flag
+  regulatoryKnowledgeBase = CACHED_REGULATORY_DATA.map(d => ({ ...d, cached: true }));
+}
+
+async function refreshRegulatoryFeed() {
+  if (regCrawlInProgress) return;
+  regCrawlInProgress = true;
+
+  const progressEl = document.getElementById('reg-crawl-progress');
+  const onlineEl = document.getElementById('reg-crawl-online');
+  const failedEl = document.getElementById('reg-crawl-failed');
+  const indexedEl = document.getElementById('reg-crawl-indexed');
+  const timeEl = document.getElementById('reg-crawl-time');
+  const sourceCountEl = document.getElementById('reg-source-count');
+  const badge = document.getElementById('reg-crawl-status-badge');
+
+  // Reset counters
+  let online = 0, failed = 0, indexed = 0;
+  const totalSources = REGULATORY_SOURCES.length;
+
+  // Start with cached data
+  loadCachedRegData();
+  indexed = regulatoryKnowledgeBase.length;
+
+  // Attempt live crawl for each source
+  for (let i = 0; i < totalSources; i++) {
+    const source = REGULATORY_SOURCES[i];
+    const progress = Math.round(((i + 1) / totalSources) * 100);
+    if (progressEl) progressEl.style.width = progress + '%';
+
+    try {
+      const docs = await crawlSingleSource(source);
+      if (docs && docs.length > 0) {
+        // Merge live docs (deduplicate by title similarity)
+        docs.forEach(d => {
+          const exists = regulatoryKnowledgeBase.some(existing =>
+            existing.title.substring(0, 40) === d.title.substring(0, 40)
+          );
+          if (!exists) {
+            regulatoryKnowledgeBase.push(d);
+            indexed++;
+            extractDeadlinesFromDoc(d);
+            if (d.priority === 'critical' && window.Notification && Notification.permission === 'granted') {
+              new Notification('Critical Regulatory Update: ' + d.regulator, { body: d.title });
+            }
+          }
+        });
+        online++;
+      } else {
+        failed++;
+      }
+    } catch (e) {
+      failed++;
+    }
+
+    // Update status UI
+    if (onlineEl) onlineEl.innerText = online;
+    if (failedEl) failedEl.innerText = failed;
+    if (indexedEl) indexedEl.innerText = indexed;
+    if (sourceCountEl) sourceCountEl.innerText = online;
+  }
+
+  // Finalize
+  regFeedLastSync = new Date();
+  if (timeEl) timeEl.innerText = regFeedLastSync.toLocaleTimeString('en-GB');
+  if (progressEl) progressEl.style.width = '100%';
+
+  // Update badge
+  if (badge) {
+    if (online > 0) {
+      badge.style.borderColor = 'var(--success)';
+      badge.style.color = 'var(--success)';
+    } else {
+      badge.style.borderColor = 'var(--warning)';
+      badge.style.color = 'var(--warning)';
+    }
+  }
+
+  // Re-fit vectorizer
+  regVectorizer = new RegVectorizer();
+  regVectorizer.fit(regulatoryKnowledgeBase);
+  updateRegKBStats();
+
+  // Render feed
+  renderRegulatoryFeed();
+
+  regCrawlInProgress = false;
+  showToast(`Regulatory feed synced: ${indexed} documents indexed from ${online} live sources.`, online > 0 ? 'success' : 'neutral');
+
+  generateAuditLog(
+    personaLabel(activePersona),
+    'Regulatory Feed Crawl Completed',
+    JSON.stringify({ online, failed, indexed, timestamp: regFeedLastSync.toISOString() })
+  );
+}
+
+function renderRegulatoryFeed() {
+  const jurisdictions = getActiveJurisdictions();
+  const priority = getActivePriority();
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const weekAgo = new Date(todayStart.getTime() - 7 * 86400000);
+
+  // Filter documents
+  let docs = regulatoryKnowledgeBase.filter(d => {
+    if (!jurisdictions.includes(d.jurisdiction)) return false;
+    if (priority !== 'all' && d.priority !== priority) return false;
+    return true;
+  });
+
+  // Sort by date
+  docs.sort((a, b) => (b.publishedDate || 0) - (a.publishedDate || 0));
+
+  // Categorize
+  const today = docs.filter(d => d.publishedDate >= todayStart);
+  const thisWeek = docs.filter(d => d.publishedDate >= weekAgo && d.publishedDate < todayStart);
+  const highPriority = docs.filter(d => d.priority === 'critical' || d.priority === 'high');
+  const deadlines = REGULATORY_DEADLINES.filter(d => {
+    if (!jurisdictions.includes(d.jurisdiction)) return false;
+    if (priority !== 'all' && d.priority !== priority) return false;
+    return new Date(d.date) >= now;
+  }).sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  // Render sections
+  renderRegSection('reg-feed-today', today, 'reg-today-count');
+  renderRegSection('reg-feed-week', thisWeek, 'reg-week-count');
+  renderRegSection('reg-feed-priority', highPriority, 'reg-priority-count');
+  renderRegDeadlines('reg-feed-deadlines', deadlines, 'reg-deadline-count');
+
+  // Update jurisdiction counts
+  const allDocs = regulatoryKnowledgeBase;
+  ['india', 'uk', 'eu', 'singapore', 'uae', 'saudi'].forEach(j => {
+    const el = document.getElementById('reg-count-' + j);
+    if (el) el.innerText = allDocs.filter(d => d.jurisdiction === j).length;
+  });
+
+  // Suggested query chips in Copilot tab
+  const chipsContainer = document.getElementById('reg-copilot-chips');
+  if (chipsContainer && docs.length > 0) {
+    const suggestions = docs.slice(0, 3).map(d => {
+      let topic = d.title.split(/[:\-]/)[0].trim().substring(0, 30);
+      if (topic.length < 5) topic = d.regulator + ' guidelines';
+      return `<button onclick="document.getElementById('reg-copilot-input').value='What are the latest updates regarding ${topic.replace(/'/g, "\\'")}?';queryComplianceCopilot()" style="font-size: 9px; padding: 3px 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-card); border-radius: 3px; color: var(--text-disabled); cursor: pointer; font-family: var(--font-sans);">${topic}</button>`;
+    });
+    chipsContainer.innerHTML = suggestions.join('');
+  }
+}
+
+function renderRegSection(containerId, docs, countId) {
+  const container = document.getElementById(containerId);
+  const countEl = document.getElementById(countId);
+  if (!container) return;
+  if (countEl) countEl.innerText = docs.length;
+
+  if (docs.length === 0) {
+    container.innerHTML = `<div style="text-align: center; padding: 16px; font-size: 11px; color: var(--text-disabled); font-family: var(--font-sans);">No items in this category</div>`;
+    return;
+  }
+
+  container.innerHTML = docs.map(d => {
+    const timeAgo = getTimeAgo(d.publishedDate);
+    return `<div class="reg-feed-card">
+      <div class="reg-card-header">
+        <span>${d.flag}</span>
+        <span class="reg-source-badge reg-priority-${d.priority}">${d.regulator}</span>
+        <span style="flex: 1;">${d.title}</span>
+        ${d.cached ? '<span class="reg-cached-badge">CACHED</span>' : ''}
+      </div>
+      <div class="reg-card-summary">${d.summary}</div>
+      <div class="reg-card-meta">
+        <span>${timeAgo}</span>
+        <span>·</span>
+        <span>${d.jurisdiction.toUpperCase()}</span>
+        <span>·</span>
+        <span>${d.category}</span>
+        ${d.sourceUrl ? `<a href="${d.sourceUrl}" target="_blank" rel="noopener" style="color: var(--success); text-decoration: none; margin-left: auto;">Source ↗</a>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRegDeadlines(containerId, deadlines, countId) {
+  const container = document.getElementById(containerId);
+  const countEl = document.getElementById(countId);
+  if (!container) return;
+  if (countEl) countEl.innerText = deadlines.length;
+
+  if (deadlines.length === 0) {
+    container.innerHTML = `<div style="text-align: center; padding: 16px; font-size: 11px; color: var(--text-disabled); font-family: var(--font-sans);">No upcoming deadlines</div>`;
+    return;
+  }
+
+  container.innerHTML = deadlines.map(d => {
+    const daysUntil = Math.ceil((new Date(d.date) - new Date()) / 86400000);
+    const urgency = daysUntil <= 7 ? 'color: #EF4444;' : daysUntil <= 30 ? 'color: var(--warning);' : 'color: #3B82F6;';
+    return `<div class="reg-deadline-card">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font-size: 12px; font-weight: 600; color: var(--text-primary);">${d.flag} ${d.title}</span>
+        <span style="font-size: 9px; font-family: var(--font-mono), monospace; color: var(--text-disabled);">${d.regulator} · ${d.jurisdiction.toUpperCase()}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
+        <span class="deadline-date">${d.date}</span>
+        <span style="font-size: 9px; font-family: var(--font-mono), monospace; ${urgency} font-weight: 700;">${daysUntil <= 0 ? 'OVERDUE' : daysUntil + 'd remaining'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function getTimeAgo(date) {
+  if (!date) return 'Unknown';
+  const diff = Date.now() - date.getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return mins + 'm ago';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + 'h ago';
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return days + 'd ago';
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function getActiveJurisdictions() {
+  const checks = document.querySelectorAll('#reg-feed-container input[data-jurisdiction]');
+  const active = [];
+  checks.forEach(cb => { if (cb.checked) active.push(cb.dataset.jurisdiction); });
+  return active.length > 0 ? active : ['india', 'uk', 'eu', 'singapore', 'uae', 'saudi'];
+}
+
+function getActivePriority() {
+  const selected = document.querySelector('input[name="reg-priority"]:checked');
+  return selected ? selected.value : 'all';
+}
+
+function filterRegFeed() {
+  renderRegulatoryFeed();
+}
+
+function updateRegKBStats() {
+  const docsEl = document.getElementById('reg-kb-docs');
+  const vocabEl = document.getElementById('reg-kb-vocab');
+  if (docsEl) docsEl.innerText = regulatoryKnowledgeBase.length;
+  if (vocabEl) vocabEl.innerText = regVectorizer ? regVectorizer.getVocabSize() : 0;
+}
+
+
+// ── H. Tab Controller ────────────────────────────────────────────────────────
+
+function switchComplianceAiTab(tabName) {
+  activeRegTab = tabName;
+
+  // Toggle tab buttons
+  document.querySelectorAll('.reg-tab').forEach(btn => {
+    btn.classList.remove('active');
+    btn.style.borderBottomColor = 'transparent';
+    btn.style.color = 'var(--text-secondary)';
+    btn.style.fontWeight = '600';
+  });
+
+  const activeBtn = document.getElementById('btn-reg-' + tabName);
+  if (activeBtn) {
+    activeBtn.classList.add('active');
+    activeBtn.style.borderBottomColor = 'var(--success)';
+    activeBtn.style.color = 'var(--success)';
+    activeBtn.style.fontWeight = '700';
+  }
+
+  // Toggle panels
+  document.querySelectorAll('.reg-tab-panel').forEach(p => p.style.display = 'none');
+
+  if (tabName === 'feed') {
+    const el = document.getElementById('reg-feed-container');
+    if (el) el.style.display = 'flex';
+  } else if (tabName === 'copilot') {
+    const el = document.getElementById('reg-copilot-container');
+    if (el) el.style.display = 'flex';
+  } else if (tabName === 'audit') {
+    const el = document.getElementById('reg-audit-container');
+    if (el) el.style.display = 'flex';
+  }
+}
+
+
+// ── I. Initialization Hook ──────────────────────────────────────────────────
+
+function initRegulatoryEngine() {
+  if (window.Notification && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+
+  // Load cached data immediately so UI is never empty
+  loadCachedRegData();
+  regVectorizer = new RegVectorizer();
+  regVectorizer.fit(regulatoryKnowledgeBase);
+  renderRegulatoryFeed();
+  updateRegKBStats();
+
+  // Attempt live crawl in background (non-blocking)
+  setTimeout(() => { refreshRegulatoryFeed(); }, 1500);
+}

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AetherLynx | Corporate Operations Ledger</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://api.allorigins.win data: blob:;">
   <!-- SEO Meta Tags -->
   <meta name="description" content="AetherLynx is an enterprise-grade corporate HRMS and expense operations ledger designed for high-density, compliance-first financial audit tracking.">
   <meta name="theme-color" content="#0A0D12">
@@ -87,6 +88,21 @@
           <span>Onboarding</span>
           <span class="shortcut-hint">⌘N</span>
         </button>
+        <button class="nav-item" id="btn-project" onclick="switchView('project')" tabindex="0">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Projects</span>
+          <span class="shortcut-hint">⌘K</span>
+        </button>
+        <button class="nav-item" id="btn-releases" onclick="switchView('releases')" tabindex="0">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><polygon points="14 4 24 12 14 20 14 4"/></svg>
+          <span>Releases</span>
+          <span class="shortcut-hint">⌘U</span>
+        </button>
+        <button class="nav-item" id="btn-devdocs" onclick="switchView('devdocs')" tabindex="0">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          <span>Dev Docs</span>
+          <span class="shortcut-hint">⌘H</span>
+        </button>
         <button class="nav-item" id="btn-settings" onclick="switchView('settings')" tabindex="0">
           <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           <span>Settings</span>
@@ -161,9 +177,20 @@
           <div style="width: 1px; height: 16px; background: var(--border-divider);"></div>
           
           <!-- User Email & Sign out -->
-          <div class="topbar-user-block" style="display: flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 11px;">
-            <div class="avatar avatar-header" id="avatar-user" style="width: 20px; height: 20px; border-radius: 50%; background: var(--success); color: #FFF; font-weight: bold; display: flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; line-height: 1;">B</div>
-            <span id="topbar-user-email" style="color: var(--text-secondary); font-weight: 500;">sahaybhoomi396@gmail.com</span>
+          <!-- Persona Selector Dropdown -->
+          <div class="topbar-user-block" style="display: flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 11px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; padding: 4px 10px;">
+            <div class="avatar avatar-header" id="avatar-user" style="width: 20px; height: 20px; border-radius: 50%; background: var(--success); color: #FFF; font-weight: bold; display: flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; line-height: 1;">SA</div>
+            <select id="persona-selector" onchange="changePersona(this.value)" style="background: transparent; border: none; color: var(--text-primary); font-size: 11px; font-weight: 600; outline: none; cursor: pointer; padding-right: 4px; font-family: var(--font-sans);">
+              <option value="superadmin" style="background: var(--bg-l1); color: var(--text-primary);">Siddharth Rao (COO, C-Level)</option>
+              <option value="hr" style="background: var(--bg-l1); color: var(--text-primary);">Aditya Verma (HR Director, Director)</option>
+              <option value="director" style="background: var(--bg-l1); color: var(--text-primary);">Priya Menon (VP Engineering, VP)</option>
+              <option value="manager" style="background: var(--bg-l1); color: var(--text-primary);">Amit Kumar (Staff Engineer, Manager)</option>
+              <option value="employee" style="background: var(--bg-l1); color: var(--text-primary);">Rahul Pillai (Engineer II, Associate)</option>
+              <option value="finance_director" style="background: var(--bg-l1); color: var(--text-primary);">Rohit Bansal (Finance Controller, Director)</option>
+              <option value="hr_associate" style="background: var(--bg-l1); color: var(--text-primary);">Ananya Das (HRBP, Associate)</option>
+              <option value="karthik" style="background: var(--bg-l1); color: var(--text-primary);">Karthik Nair (Senior Engineer, Lead)</option>
+            </select>
+            <div style="width: 1px; height: 12px; background: var(--border-divider); margin: 0 4px;"></div>
             <button onclick="handleSignOut()" style="background: none; border: none; cursor: pointer; color: var(--text-disabled); display: flex; align-items: center; justify-content: center; padding: 2px; transition: color 0.15s;" onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--text-disabled)'" title="Sign Out">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
             </button>
@@ -336,7 +363,7 @@
           <!-- Column 3: AI Generated Insights briefing -->
           <div class="cfo-command-card cfo-command-insights">
             <span class="section-label">AI EXECUTIVE BRIEFING variance</span>
-            <p class="cfo-insight-text">
+            <p class="cfo-insight-text" id="ai-overview-text">
               Marketing expenses rose 18% due to travel claims. Auto-payout approved 84% under-policy transactions. Attrition anomaly detected on 1 developer profile.
             </p>
           </div>
@@ -528,6 +555,81 @@
             </div>
           </div>
         </div> <!-- End of executive-dashboard-contents -->
+
+        <!-- Engineering Operational Dashboard (Engineering Desk) -->
+        <div id="engineering-dashboard-contents" class="hidden" style="display: flex; flex-direction: column; gap: 20px;">
+          <!-- Top Section: Sprint Burndown Chart -->
+          <div class="card" style="padding: 20px; background: var(--bg-l1); border: var(--border-card); border-radius: 4px; display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <div>
+                <h3 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-primary); font-family: var(--font-sans); text-transform: uppercase; letter-spacing: 0.05em;">Sprint 14 Burndown</h3>
+                <span style="font-size: 9px; color: var(--text-disabled); font-family: var(--font-mono);">STORY POINTS REMAINING VS. IDEAL TREND</span>
+              </div>
+              <div style="display: flex; gap: 16px; font-size: 11px; font-family: var(--font-sans);">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="display: inline-block; width: 8px; height: 8px; background: #C4B5FD; border-radius: 50%;"></span>
+                  <span style="color: var(--text-secondary);">Ideal Burn</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="display: inline-block; width: 8px; height: 8px; background: #10B981; border-radius: 50%;"></span>
+                  <span style="color: var(--text-secondary);">Actual Remaining</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- SVG Burndown Chart -->
+            <div style="height: 180px; width: 100%; position: relative;" id="sprint-burndown-chart-container">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Middle Section: Kanban Board & Release Pipeline -->
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+            
+            <!-- Left: Kanban Board -->
+            <div class="card" style="padding: 20px; background: var(--bg-l1); border: var(--border-card); border-radius: 4px; display: flex; flex-direction: column; gap: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-divider); padding-bottom: 8px; margin-bottom: 4px;">
+                <h3 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-primary); font-family: var(--font-sans); text-transform: uppercase; letter-spacing: 0.05em;">Sprint Kanban Board</h3>
+                <button class="btn btn-primary btn-dense" onclick="openCreateTaskModal()" style="font-size: 10px; font-weight: bold; height: 24px; padding: 0 10px;">+ New Task</button>
+              </div>
+              
+              <!-- 4 columns Kanban board -->
+              <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; min-height: 250px;" id="dashboard-kanban-board">
+                <!-- Backlog / In Progress / Review / Done -->
+              </div>
+            </div>
+
+            <!-- Right: Release Pipeline -->
+            <div class="card" style="padding: 20px; background: var(--bg-l1); border: var(--border-card); border-radius: 4px; display: flex; flex-direction: column; gap: 12px;">
+              <div style="border-bottom: 1px solid var(--border-divider); padding-bottom: 8px; margin-bottom: 4px;">
+                <h3 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-primary); font-family: var(--font-sans); text-transform: uppercase; letter-spacing: 0.05em;">CD Release Pipeline</h3>
+              </div>
+              
+              <!-- Vertical pipeline stages -->
+              <div style="display: flex; flex-direction: column; gap: 16px; position: relative; padding-left: 20px;" id="dashboard-release-pipeline">
+                <div style="position: absolute; left: 6px; top: 8px; bottom: 8px; width: 2px; background: var(--border-divider); z-index: 1;"></div>
+                <!-- Dev / Staging / UAT / Prod -->
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Bottom Section: Git Commit Activity Bar Chart -->
+          <div class="card" style="padding: 20px; background: var(--bg-l1); border: var(--border-card); border-radius: 4px; display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <div>
+                <h3 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-primary); font-family: var(--font-sans); text-transform: uppercase; letter-spacing: 0.05em;">Git Commit Activity</h3>
+                <span style="font-size: 9px; color: var(--text-disabled); font-family: var(--font-mono);">COMMITS DISPATCHED TO MAIN BRANCH PER DAY (LAST 10 DAYS)</span>
+              </div>
+              <span style="font-size: 11px; font-family: monospace; color: #10B981; font-weight: 700;" id="git-commit-total-count">Total: 142 Commits</span>
+            </div>
+            
+            <!-- SVG Commit Bar Chart -->
+            <div style="height: 120px; width: 100%;" id="git-commit-chart-container">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
 
         <!-- Employee Personal Summary Dashboard (Visible only to Aditya Verma) -->
         <div id="employee-dashboard-contents" class="hidden" style="display: flex; flex-direction: column; gap: var(--spacing-16);">
@@ -1157,111 +1259,321 @@
 
       <!-- View 3.5: Compliance AI Copilot -->
       <section class="view-panel" id="compliance-ai-view" style="padding: var(--spacing-24); flex-direction: column; gap: var(--spacing-24);">
+        <!-- Header -->
         <div class="view-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-divider); padding-bottom: 12px; margin-bottom: 0;">
           <div>
-            <h1 class="view-title" style="font-family: var(--font-mono), monospace; font-size: 14px; font-weight: 700; color: var(--success); letter-spacing: 0.05em; margin: 0; text-transform: uppercase;">COMPLIANCE AI · SYSTEM AUDIT GATE</h1>
-            <span class="timestamp-label" style="font-family: var(--font-mono), monospace; font-size: 9px; letter-spacing: 0;">REAL-TIME STATUTORY SCANS & CRYPTOGRAPHIC SOC2 AUDIT TRAIL LOGGING</span>
+            <h1 class="view-title" style="font-family: var(--font-mono), monospace; font-size: 14px; font-weight: 700; color: var(--success); letter-spacing: 0.05em; margin: 0; text-transform: uppercase;">REGULATORY INTELLIGENCE ENGINE</h1>
+            <span class="timestamp-label" style="font-family: var(--font-mono), monospace; font-size: 9px; letter-spacing: 0;">LIVE GOVERNMENT CRAWL · RAG VECTOR SEARCH · SOC2 AUDIT TRAIL</span>
           </div>
-          <div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span id="reg-crawl-status-badge" style="display: flex; align-items: center; gap: 5px; border: 1px solid var(--success); color: var(--success); font-family: var(--font-mono), monospace; font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.05);">
+              <span class="crawl-pulse" style="width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block;"></span>
+              LIVE · <span id="reg-source-count">0</span>/20 SOURCES
+            </span>
             <span class="badge" style="border: 1px solid var(--success); color: var(--success); font-family: var(--font-mono), monospace; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.05);">SECURED · SOC2 COMPLIANT</span>
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1.2fr 1.8fr; gap: var(--spacing-24); width: 100%; align-items: start;">
-          <!-- Left Column: Controls & Run Log -->
-          <div style="display: flex; flex-direction: column; gap: var(--spacing-20);">
-            <!-- Settings Card -->
-            <div class="card" style="padding: var(--spacing-16); border: var(--border-card); background-color: var(--bg-l2); display: flex; flex-direction: column; gap: 14px;">
-              <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--success); font-size: 11px;">AUDITOR ENGINE SETTINGS</span>
-              
-              <div style="display: flex; flex-direction: column; gap: 4px;">
-                <label for="compliance-ai-framework" style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">Regulatory Framework</label>
-                <select id="compliance-ai-framework" style="height: 34px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); font-size: 12px; font-family: var(--font-sans); padding: 4px 8px; outline: none; width: 100%;">
-                  <option value="RBI">RBI (Reserve Bank of India) Compliance</option>
-                  <option value="SEBI">SEBI (Securities & Exchange Board of India)</option>
-                  <option value="PMLA">PMLA/AML (Anti-Money Laundering)</option>
-                  <option value="FEMA">FEMA (Foreign Exchange Management Act)</option>
-                  <option value="Basel III">Basel III Compliance Accord</option>
-                  <option value="GST">GST & Indirect Tax Compliance</option>
-                  <option value="Companies Act">Companies Act, 2013 (Governance)</option>
-                  <option value="DPDP">DPDP (Digital Personal Data Protection)</option>
-                  <option value="FATCA">FATCA & CRS Tax Compliance</option>
-                </select>
-              </div>
+        <!-- Tab Bar -->
+        <div class="reg-tab-bar" style="display: flex; gap: 0; border-bottom: 1px solid var(--border-divider); margin-bottom: 4px;">
+          <button class="reg-tab active" id="btn-reg-feed" onclick="switchComplianceAiTab('feed')" style="padding: 10px 20px; font-size: 11px; font-weight: 700; font-family: var(--font-sans); background: none; border: none; border-bottom: 2px solid var(--success); color: var(--success); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+            <span style="width: 7px; height: 7px; border-radius: 50%; background: #EF4444; display: inline-block;"></span> Live Regulatory Feed
+          </button>
+          <button class="reg-tab" id="btn-reg-copilot" onclick="switchComplianceAiTab('copilot')" style="padding: 10px 20px; font-size: 11px; font-weight: 600; font-family: var(--font-sans); background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+            🤖 AI Copilot &amp; RAG
+          </button>
+          <button class="reg-tab" id="btn-reg-audit" onclick="switchComplianceAiTab('audit')" style="padding: 10px 20px; font-size: 11px; font-weight: 600; font-family: var(--font-sans); background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+            ⚡ Audit Engine
+          </button>
+        </div>
 
-              <div style="display: flex; flex-direction: column; gap: 6px;">
-                <span style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">Audit Depth Level</span>
-                <div style="display: flex; border: 1px solid var(--border-card); border-radius: 4px; overflow: hidden; background: var(--bg-l3);">
-                  <button id="depth-summary" class="btn-depth" onclick="setAuditDepth('summary')" style="flex: 1; border: none; padding: 6px 12px; font-size: 11px; background: var(--success); color: white; cursor: pointer; font-weight: 700;">Summary</button>
-                  <button id="depth-comprehensive" class="btn-depth" onclick="setAuditDepth('comprehensive')" style="flex: 1; border: none; padding: 6px 12px; font-size: 11px; background: transparent; color: var(--text-secondary); cursor: pointer; border-left: 1px solid var(--border-card);">Comprehensive</button>
-                  <button id="depth-forensic" class="btn-depth" onclick="setAuditDepth('forensic')" style="flex: 1; border: none; padding: 6px 12px; font-size: 11px; background: transparent; color: var(--text-secondary); cursor: pointer; border-left: 1px solid var(--border-card);">Forensic</button>
+        <!-- ═══ TAB 1: LIVE REGULATORY FEED ═══ -->
+        <div id="reg-feed-container" class="reg-tab-panel" style="display: flex; width: 100%;">
+          <div style="display: grid; grid-template-columns: 240px 1fr; gap: 20px; width: 100%; align-items: start;">
+            <!-- Left: Filters & Status -->
+            <div style="display: flex; flex-direction: column; gap: 16px; position: sticky; top: 0;">
+              <!-- Jurisdiction Filters -->
+              <div class="card" style="padding: 14px; border: var(--border-card); background-color: var(--bg-l2);">
+                <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--success); font-size: 10px; display: block; margin-bottom: 10px;">JURISDICTION FILTER</span>
+                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 11px; font-family: var(--font-sans);">
+                  <label style="display: flex; align-items: center; gap: 8px; color: var(--text-primary); cursor: pointer;">
+                    <input type="checkbox" checked onchange="filterRegFeed()" data-jurisdiction="india" style="accent-color: var(--success);"> 🇮🇳 India
+                    <span style="margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);" id="reg-count-india">0</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; color: var(--text-primary); cursor: pointer;">
+                    <input type="checkbox" checked onchange="filterRegFeed()" data-jurisdiction="uk" style="accent-color: var(--success);"> 🇬🇧 United Kingdom
+                    <span style="margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);" id="reg-count-uk">0</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; color: var(--text-primary); cursor: pointer;">
+                    <input type="checkbox" checked onchange="filterRegFeed()" data-jurisdiction="eu" style="accent-color: var(--success);"> 🇪🇺 European Union
+                    <span style="margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);" id="reg-count-eu">0</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; color: var(--text-primary); cursor: pointer;">
+                    <input type="checkbox" checked onchange="filterRegFeed()" data-jurisdiction="singapore" style="accent-color: var(--success);"> 🇸🇬 Singapore
+                    <span style="margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);" id="reg-count-singapore">0</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; color: var(--text-primary); cursor: pointer;">
+                    <input type="checkbox" checked onchange="filterRegFeed()" data-jurisdiction="uae" style="accent-color: var(--success);"> 🇦🇪 UAE
+                    <span style="margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);" id="reg-count-uae">0</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; color: var(--text-primary); cursor: pointer;">
+                    <input type="checkbox" checked onchange="filterRegFeed()" data-jurisdiction="saudi" style="accent-color: var(--success);"> 🇸🇦 Saudi Arabia
+                    <span style="margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);" id="reg-count-saudi">0</span>
+                  </label>
                 </div>
               </div>
 
-              <div style="display: flex; flex-direction: column; gap: 4px;">
-                <label for="compliance-ai-focus" style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">Leadership Focus Directive</label>
-                <textarea id="compliance-ai-focus" placeholder="e.g. Prioritize cross-border software vendor payments and check DPDP compliance for engineering staff data..." style="height: 70px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); font-size: 11px; font-family: var(--font-sans); padding: 8px; outline: none; resize: none; width: 100%; line-height: 1.4;"></textarea>
+              <!-- Priority Filter -->
+              <div class="card" style="padding: 14px; border: var(--border-card); background-color: var(--bg-l2);">
+                <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--success); font-size: 10px; display: block; margin-bottom: 10px;">PRIORITY FILTER</span>
+                <div style="display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-family: var(--font-sans);">
+                  <label style="display: flex; align-items: center; gap: 8px; color: var(--text-primary); cursor: pointer;">
+                    <input type="radio" name="reg-priority" value="all" checked onchange="filterRegFeed()" style="accent-color: var(--success);"> All Priorities
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; color: #EF4444; cursor: pointer;">
+                    <input type="radio" name="reg-priority" value="critical" onchange="filterRegFeed()" style="accent-color: #EF4444;"> 🔴 Critical
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; color: var(--warning); cursor: pointer;">
+                    <input type="radio" name="reg-priority" value="high" onchange="filterRegFeed()" style="accent-color: var(--warning);"> 🟠 High
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; color: #3B82F6; cursor: pointer;">
+                    <input type="radio" name="reg-priority" value="medium" onchange="filterRegFeed()" style="accent-color: #3B82F6;"> 🔵 Medium
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; color: var(--text-secondary); cursor: pointer;">
+                    <input type="radio" name="reg-priority" value="low" onchange="filterRegFeed()" style="accent-color: var(--text-secondary);"> ⚪ Low
+                  </label>
+                </div>
               </div>
 
-              <button id="compliance-ai-run-btn" onclick="runComplianceAiEngine()" style="background-color: var(--success); border: 1px solid var(--success); color: white; border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; font-weight: 700; cursor: pointer; font-size: 12px; width: 100%; transition: all 0.2s ease;">
-                <span>⚡ EXECUTE SYSTEM AUDIT</span>
-              </button>
+              <!-- Crawl Status -->
+              <div class="card" style="padding: 14px; border: var(--border-card); background-color: var(--bg-l2);">
+                <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--text-secondary); font-size: 10px; display: block; margin-bottom: 10px;">CRAWL STATUS</span>
+                <div style="font-size: 10px; font-family: var(--font-mono), monospace; color: var(--text-disabled); display: flex; flex-direction: column; gap: 6px;">
+                  <div style="display: flex; justify-content: space-between;"><span>Sources Online:</span><span id="reg-crawl-online" style="color: var(--success);">0</span></div>
+                  <div style="display: flex; justify-content: space-between;"><span>Sources Failed:</span><span id="reg-crawl-failed" style="color: var(--danger);">0</span></div>
+                  <div style="display: flex; justify-content: space-between;"><span>Documents Indexed:</span><span id="reg-crawl-indexed" style="color: var(--text-primary);">0</span></div>
+                  <div style="display: flex; justify-content: space-between;"><span>Last Sync:</span><span id="reg-crawl-time" style="color: var(--text-secondary);">Never</span></div>
+                  <div style="width: 100%; height: 3px; background: var(--bg-l3); border-radius: 2px; margin-top: 4px; overflow: hidden;">
+                    <div id="reg-crawl-progress" style="width: 0%; height: 100%; background: var(--success); border-radius: 2px; transition: width 0.3s;"></div>
+                  </div>
+                </div>
+                <button onclick="refreshRegulatoryFeed()" style="margin-top: 12px; width: 100%; padding: 7px 0; font-size: 11px; font-weight: 700; font-family: var(--font-sans); background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); border-radius: 4px; color: var(--success); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;"
+                  onmouseover="this.style.background='rgba(16,185,129,0.15)'" onmouseout="this.style.background='rgba(16,185,129,0.08)'">
+                  ⟳ Refresh Feed
+                </button>
+              </div>
             </div>
 
-            <!-- Terminal Run-Log Card -->
-            <div class="card" style="padding: var(--spacing-16); border: var(--border-card); background-color: var(--bg-l2); display: flex; flex-direction: column; gap: 10px;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--text-secondary); font-size: 10px;">AUDIT RUN LOG</span>
-                <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);" id="terminal-status">READY</span>
+            <!-- Right: Feed Items -->
+            <div style="display: flex; flex-direction: column; gap: 16px; max-height: 600px; overflow-y: auto; padding-right: 4px;" id="reg-feed-scroll">
+              <!-- New Regulations Today -->
+              <div class="reg-feed-section">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 50%; background: #EF4444; display: inline-block; box-shadow: 0 0 6px #EF4444;"></span>
+                  <span style="font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700; color: #EF4444; letter-spacing: 0.05em;">NEW REGULATIONS TODAY</span>
+                  <span id="reg-today-count" style="font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled); margin-left: auto;">0</span>
+                </div>
+                <div id="reg-feed-today" style="display: flex; flex-direction: column; gap: 8px;">
+                  <div style="text-align: center; padding: 20px; font-size: 11px; color: var(--text-disabled); font-family: var(--font-sans);">Loading regulatory feed...</div>
+                </div>
               </div>
-              <div id="compliance-ai-terminal-log" style="background: #0a0b0d; border: 1px solid var(--border-card); padding: 12px; font-family: var(--font-mono), monospace; font-size: 10px; height: 160px; overflow-y: auto; color: #a9b2c3; border-radius: 4px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px;">
-                <div style="color: var(--text-disabled);">Engine loaded. Waiting for trigger signals...</div>
+
+              <!-- Changed This Week -->
+              <div class="reg-feed-section">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--warning); display: inline-block; box-shadow: 0 0 6px rgba(245,158,11,0.5);"></span>
+                  <span style="font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700; color: var(--warning); letter-spacing: 0.05em;">CHANGED THIS WEEK</span>
+                  <span id="reg-week-count" style="font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled); margin-left: auto;">0</span>
+                </div>
+                <div id="reg-feed-week" style="display: flex; flex-direction: column; gap: 8px;">
+                  <div style="text-align: center; padding: 20px; font-size: 11px; color: var(--text-disabled); font-family: var(--font-sans);">Loading...</div>
+                </div>
+              </div>
+
+              <!-- High Priority -->
+              <div class="reg-feed-section">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; display: inline-block;"></span>
+                  <span style="font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700; color: #F59E0B; letter-spacing: 0.05em;">HIGH PRIORITY UPDATES</span>
+                  <span id="reg-priority-count" style="font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled); margin-left: auto;">0</span>
+                </div>
+                <div id="reg-feed-priority" style="display: flex; flex-direction: column; gap: 8px;">
+                  <div style="text-align: center; padding: 20px; font-size: 11px; color: var(--text-disabled); font-family: var(--font-sans);">Loading...</div>
+                </div>
+              </div>
+
+              <!-- Upcoming Deadlines -->
+              <div class="reg-feed-section">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                  <span style="font-size: 12px;">📅</span>
+                  <span style="font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700; color: #3B82F6; letter-spacing: 0.05em;">UPCOMING COMPLIANCE DEADLINES</span>
+                  <span id="reg-deadline-count" style="font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled); margin-left: auto;">0</span>
+                </div>
+                <div id="reg-feed-deadlines" style="display: flex; flex-direction: column; gap: 8px;">
+                  <div style="text-align: center; padding: 20px; font-size: 11px; color: var(--text-disabled); font-family: var(--font-sans);">Loading...</div>
+                </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Right Column: Document Preview & Export -->
-          <div style="display: flex; flex-direction: column; gap: var(--spacing-20);">
-            <div class="card" style="padding: 0; border: var(--border-card); background-color: var(--bg-l2); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column;">
-              <!-- File Toolbar -->
-              <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background-color: rgba(255, 255, 255, 0.01); border-bottom: 1px solid var(--border-divider);">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-disabled)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                  <span id="compliance-ai-filename" style="font-family: var(--font-mono), monospace; font-size: 11px; color: var(--text-secondary); font-weight: 600;">REPORT_RBI_AUDIT.md (UNPUBLISHED)</span>
-                </div>
+        <!-- ═══ TAB 2: AI COPILOT & RAG ═══ -->
+        <div id="reg-copilot-container" class="reg-tab-panel" style="display: none; width: 100%;">
+          <div style="display: grid; grid-template-columns: 1fr 320px; gap: 20px; width: 100%; align-items: start;">
+            <!-- Left: Chat Interface -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <!-- Query Input -->
+              <div class="card" style="padding: 16px; border: var(--border-card); background-color: var(--bg-l2); display: flex; flex-direction: column; gap: 12px;">
+                <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--success); font-size: 10px;">ASK THE COMPLIANCE COPILOT</span>
                 <div style="display: flex; gap: 8px;">
-                  <button class="btn btn-secondary btn-dense" onclick="copyComplianceMarkdown()" style="font-size: 10px; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px;">
-                    Copy MD
+                  <input type="text" id="reg-copilot-input" placeholder="e.g. What are the latest RBI guidelines on digital lending?" style="flex: 1; height: 38px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); font-size: 12px; font-family: var(--font-sans); padding: 0 12px; outline: none;" onkeydown="if(event.key==='Enter') queryComplianceCopilot()">
+                  <button onclick="queryComplianceCopilot()" style="height: 38px; padding: 0 20px; background: var(--success); border: 1px solid var(--success); border-radius: 4px; color: white; font-size: 12px; font-weight: 700; font-family: var(--font-sans); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;"
+                    onmouseover="this.style.background='#059669'" onmouseout="this.style.background='var(--success)'">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    Search &amp; Retrieve
                   </button>
-                  <button class="btn btn-primary btn-dense" onclick="exportComplianceMarkdown()" style="font-size: 10px; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; background-color: var(--success); border-color: var(--success); color: white;">
-                    Export .md
-                  </button>
+                </div>
+                <div id="reg-copilot-chips" style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button onclick="document.getElementById('reg-copilot-input').value='What are the latest DPDP Act compliance requirements?';queryComplianceCopilot()" style="font-size: 9px; padding: 3px 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-card); border-radius: 3px; color: var(--text-disabled); cursor: pointer; font-family: var(--font-sans);">DPDP Act requirements</button>
+                  <button onclick="document.getElementById('reg-copilot-input').value='Latest FCA consumer duty updates';queryComplianceCopilot()" style="font-size: 9px; padding: 3px 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-card); border-radius: 3px; color: var(--text-disabled); cursor: pointer; font-family: var(--font-sans);">FCA consumer duty</button>
+                  <button onclick="document.getElementById('reg-copilot-input').value='GDPR enforcement actions 2026';queryComplianceCopilot()" style="font-size: 9px; padding: 3px 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-card); border-radius: 3px; color: var(--text-disabled); cursor: pointer; font-family: var(--font-sans);">GDPR enforcement</button>
+                  <button onclick="document.getElementById('reg-copilot-input').value='MAS AML CFT guidelines Singapore';queryComplianceCopilot()" style="font-size: 9px; padding: 3px 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-card); border-radius: 3px; color: var(--text-disabled); cursor: pointer; font-family: var(--font-sans);">MAS AML/CFT</button>
+                  <button onclick="document.getElementById('reg-copilot-input').value='SAMA Saudi Arabia open banking regulations';queryComplianceCopilot()" style="font-size: 9px; padding: 3px 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-card); border-radius: 3px; color: var(--text-disabled); cursor: pointer; font-family: var(--font-sans);">SAMA open banking</button>
                 </div>
               </div>
 
-              <!-- Preview Area -->
-              <div style="padding: 24px; min-height: 410px; max-height: 520px; overflow-y: auto; background-color: var(--bg-l3);">
-                <!-- Empty State -->
-                <div id="compliance-ai-preview-empty" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 350px; text-align: center; gap: 12px;">
-                  <div style="font-size: 32px; filter: grayscale(1);">🔒</div>
-                  <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); font-family: var(--font-sans);">Report Not Compiled</div>
-                  <div style="font-size: 11px; color: var(--text-secondary); max-width: 260px; line-height: 1.4; font-family: var(--font-sans);">Choose a regulatory framework on the left, add custom guidelines, and execute the audit engine to generate.</div>
+              <!-- Response Area -->
+              <div class="card" style="padding: 0; border: var(--border-card); background-color: var(--bg-l2); overflow: hidden; min-height: 380px; display: flex; flex-direction: column;">
+                <div style="padding: 12px 16px; background: rgba(0,0,0,0.15); border-bottom: 1px solid var(--border-divider); display: flex; justify-content: space-between; align-items: center;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 14px;">🤖</span>
+                    <span style="font-family: var(--font-mono), monospace; font-size: 11px; color: var(--text-secondary); font-weight: 600;">COPILOT RESPONSE</span>
+                  </div>
+                  <span id="reg-copilot-status" style="font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);">IDLE</span>
                 </div>
+                <div id="reg-copilot-response" style="flex: 1; padding: 20px; overflow-y: auto; max-height: 420px;">
+                  <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; text-align: center; gap: 12px;">
+                    <div style="font-size: 32px; filter: grayscale(0.6);">🔍</div>
+                    <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); font-family: var(--font-sans);">Compliance Copilot Ready</div>
+                    <div style="font-size: 11px; color: var(--text-secondary); max-width: 320px; line-height: 1.4; font-family: var(--font-sans);">Ask a regulatory compliance question. The engine will retrieve relevant regulations from the knowledge base using TF-IDF vector search and provide cited answers.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-                <!-- Report Content Container -->
-                <div id="compliance-ai-preview-content" style="display: none; font-family: var(--font-sans); color: var(--text-primary); line-height: 1.6; font-size: 13px;">
-                  <!-- Injected parsed HTML -->
+            <!-- Right: Knowledge Base Stats -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="card" style="padding: 14px; border: var(--border-card); background-color: var(--bg-l2);">
+                <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--success); font-size: 10px; display: block; margin-bottom: 12px;">KNOWLEDGE BASE</span>
+                <div style="display: flex; flex-direction: column; gap: 10px; font-size: 10px; font-family: var(--font-mono), monospace;">
+                  <div style="display: flex; justify-content: space-between; color: var(--text-secondary);"><span>Documents Indexed</span><span id="reg-kb-docs" style="color: var(--text-primary); font-weight: 700;">0</span></div>
+                  <div style="display: flex; justify-content: space-between; color: var(--text-secondary);"><span>Vocabulary Size</span><span id="reg-kb-vocab" style="color: var(--text-primary); font-weight: 700;">0</span></div>
+                  <div style="display: flex; justify-content: space-between; color: var(--text-secondary);"><span>Jurisdictions</span><span id="reg-kb-jurisdictions" style="color: var(--text-primary); font-weight: 700;">6</span></div>
+                  <div style="display: flex; justify-content: space-between; color: var(--text-secondary);"><span>Regulators</span><span id="reg-kb-regulators" style="color: var(--text-primary); font-weight: 700;">20</span></div>
+                  <div style="display: flex; justify-content: space-between; color: var(--text-secondary);"><span>Index Mode</span><span style="color: var(--success); font-weight: 700;">TF-IDF</span></div>
                 </div>
               </div>
 
-              <!-- Cryptographic Signature Footer -->
-              <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background-color: rgba(0, 0, 0, 0.15); border-top: 1px solid var(--border-divider); font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <span style="color: var(--success); font-weight: 900;">●</span>
-                  <span>SOC2 LEDGER TRACE:</span>
-                  <span id="compliance-ai-ledger-sig" style="color: var(--text-secondary);">GENESIS</span>
+              <div class="card" style="padding: 14px; border: var(--border-card); background-color: var(--bg-l2);">
+                <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--text-secondary); font-size: 10px; display: block; margin-bottom: 10px;">RETRIEVAL LOG</span>
+                <div id="reg-copilot-log" style="font-size: 9px; font-family: var(--font-mono), monospace; color: var(--text-disabled); display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto;">
+                  <div>Engine loaded. Awaiting query...</div>
                 </div>
-                <div>INTEGRITY SEAL VERIFIED</div>
+              </div>
+
+              <div class="card" style="padding: 14px; border: var(--border-card); background-color: var(--bg-l2);">
+                <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--text-secondary); font-size: 10px; display: block; margin-bottom: 10px;">JURISDICTION COVERAGE</span>
+                <div style="display: flex; flex-direction: column; gap: 6px; font-size: 10px;">
+                  <div style="display: flex; align-items: center; gap: 6px; font-family: var(--font-sans); color: var(--text-secondary);">🇮🇳 <span style="flex:1;">India</span><span style="font-family:var(--font-mono); color: var(--text-disabled);">RBI · SEBI · MCA · GST · IRDAI · DPDP</span></div>
+                  <div style="display: flex; align-items: center; gap: 6px; font-family: var(--font-sans); color: var(--text-secondary);">🇬🇧 <span style="flex:1;">UK</span><span style="font-family:var(--font-mono); color: var(--text-disabled);">FCA · PRA · ICO</span></div>
+                  <div style="display: flex; align-items: center; gap: 6px; font-family: var(--font-sans); color: var(--text-secondary);">🇪🇺 <span style="flex:1;">EU</span><span style="font-family:var(--font-mono); color: var(--text-disabled);">GDPR · DORA · NIS2 · AI Act</span></div>
+                  <div style="display: flex; align-items: center; gap: 6px; font-family: var(--font-sans); color: var(--text-secondary);">🇸🇬 <span style="flex:1;">Singapore</span><span style="font-family:var(--font-mono); color: var(--text-disabled);">MAS · PDPA</span></div>
+                  <div style="display: flex; align-items: center; gap: 6px; font-family: var(--font-sans); color: var(--text-secondary);">🇦🇪 <span style="flex:1;">UAE</span><span style="font-family:var(--font-mono); color: var(--text-disabled);">DIFC · ADGM</span></div>
+                  <div style="display: flex; align-items: center; gap: 6px; font-family: var(--font-sans); color: var(--text-secondary);">🇸🇦 <span style="flex:1;">Saudi</span><span style="font-family:var(--font-mono); color: var(--text-disabled);">SAMA · PDPL</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ TAB 3: AUDIT ENGINE (Existing UI) ═══ -->
+        <div id="reg-audit-container" class="reg-tab-panel" style="display: none; width: 100%;">
+          <div style="display: grid; grid-template-columns: 1.2fr 1.8fr; gap: var(--spacing-24); width: 100%; align-items: start;">
+            <!-- Left Column: Controls & Run Log -->
+            <div style="display: flex; flex-direction: column; gap: var(--spacing-20);">
+              <!-- Settings Card -->
+              <div class="card" style="padding: var(--spacing-16); border: var(--border-card); background-color: var(--bg-l2); display: flex; flex-direction: column; gap: 14px;">
+                <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--success); font-size: 11px;">AUDITOR ENGINE SETTINGS</span>
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                  <label for="compliance-ai-framework" style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">Regulatory Framework</label>
+                  <select id="compliance-ai-framework" style="height: 34px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); font-size: 12px; font-family: var(--font-sans); padding: 4px 8px; outline: none; width: 100%;">
+                    <option value="RBI">RBI (Reserve Bank of India) Compliance</option>
+                    <option value="SEBI">SEBI (Securities &amp; Exchange Board of India)</option>
+                    <option value="PMLA">PMLA/AML (Anti-Money Laundering)</option>
+                    <option value="FEMA">FEMA (Foreign Exchange Management Act)</option>
+                    <option value="Basel III">Basel III Compliance Accord</option>
+                    <option value="GST">GST &amp; Indirect Tax Compliance</option>
+                    <option value="Companies Act">Companies Act, 2013 (Governance)</option>
+                    <option value="DPDP">DPDP (Digital Personal Data Protection)</option>
+                    <option value="FATCA">FATCA &amp; CRS Tax Compliance</option>
+                  </select>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  <span style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">Audit Depth Level</span>
+                  <div style="display: flex; border: 1px solid var(--border-card); border-radius: 4px; overflow: hidden; background: var(--bg-l3);">
+                    <button id="depth-summary" class="btn-depth" onclick="setAuditDepth('summary')" style="flex: 1; border: none; padding: 6px 12px; font-size: 11px; background: var(--success); color: white; cursor: pointer; font-weight: 700;">Summary</button>
+                    <button id="depth-comprehensive" class="btn-depth" onclick="setAuditDepth('comprehensive')" style="flex: 1; border: none; padding: 6px 12px; font-size: 11px; background: transparent; color: var(--text-secondary); cursor: pointer; border-left: 1px solid var(--border-card);">Comprehensive</button>
+                    <button id="depth-forensic" class="btn-depth" onclick="setAuditDepth('forensic')" style="flex: 1; border: none; padding: 6px 12px; font-size: 11px; background: transparent; color: var(--text-secondary); cursor: pointer; border-left: 1px solid var(--border-card);">Forensic</button>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                  <label for="compliance-ai-focus" style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">Leadership Focus Directive</label>
+                  <textarea id="compliance-ai-focus" placeholder="e.g. Prioritize cross-border software vendor payments and check DPDP compliance for engineering staff data..." style="height: 70px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); font-size: 11px; font-family: var(--font-sans); padding: 8px; outline: none; resize: none; width: 100%; line-height: 1.4;"></textarea>
+                </div>
+                <button id="compliance-ai-run-btn" onclick="runComplianceAiEngine()" style="background-color: var(--success); border: 1px solid var(--success); color: white; border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; font-weight: 700; cursor: pointer; font-size: 12px; width: 100%; transition: all 0.2s ease;">
+                  <span>⚡ EXECUTE SYSTEM AUDIT</span>
+                </button>
+              </div>
+              <!-- Terminal Run-Log Card -->
+              <div class="card" style="padding: var(--spacing-16); border: var(--border-card); background-color: var(--bg-l2); display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span class="section-label" style="font-family: var(--font-mono), monospace; color: var(--text-secondary); font-size: 10px;">AUDIT RUN LOG</span>
+                  <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);" id="terminal-status">READY</span>
+                </div>
+                <div id="compliance-ai-terminal-log" style="background: #0a0b0d; border: 1px solid var(--border-card); padding: 12px; font-family: var(--font-mono), monospace; font-size: 10px; height: 160px; overflow-y: auto; color: #a9b2c3; border-radius: 4px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px;">
+                  <div style="color: var(--text-disabled);">Engine loaded. Waiting for trigger signals...</div>
+                </div>
+              </div>
+            </div>
+            <!-- Right Column: Document Preview & Export -->
+            <div style="display: flex; flex-direction: column; gap: var(--spacing-20);">
+              <div class="card" style="padding: 0; border: var(--border-card); background-color: var(--bg-l2); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background-color: rgba(255, 255, 255, 0.01); border-bottom: 1px solid var(--border-divider);">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-disabled)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    <span id="compliance-ai-filename" style="font-family: var(--font-mono), monospace; font-size: 11px; color: var(--text-secondary); font-weight: 600;">REPORT_RBI_AUDIT.md (UNPUBLISHED)</span>
+                  </div>
+                  <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-secondary btn-dense" onclick="copyComplianceMarkdown()" style="font-size: 10px; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px;">Copy MD</button>
+                    <button class="btn btn-primary btn-dense" onclick="exportComplianceMarkdown()" style="font-size: 10px; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; background-color: var(--success); border-color: var(--success); color: white;">Export .md</button>
+                  </div>
+                </div>
+                <div style="padding: 24px; min-height: 410px; max-height: 520px; overflow-y: auto; background-color: var(--bg-l3);">
+                  <div id="compliance-ai-preview-empty" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 350px; text-align: center; gap: 12px;">
+                    <div style="font-size: 32px; filter: grayscale(1);">🔒</div>
+                    <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); font-family: var(--font-sans);">Report Not Compiled</div>
+                    <div style="font-size: 11px; color: var(--text-secondary); max-width: 260px; line-height: 1.4; font-family: var(--font-sans);">Choose a regulatory framework on the left, add custom guidelines, and execute the audit engine to generate.</div>
+                  </div>
+                  <div id="compliance-ai-preview-content" style="display: none; font-family: var(--font-sans); color: var(--text-primary); line-height: 1.6; font-size: 13px;"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background-color: rgba(0, 0, 0, 0.15); border-top: 1px solid var(--border-divider); font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <span style="color: var(--success); font-weight: 900;">●</span>
+                    <span>SOC2 LEDGER TRACE:</span>
+                    <span id="compliance-ai-ledger-sig" style="color: var(--text-secondary);">GENESIS</span>
+                  </div>
+                  <div>INTEGRITY SEAL VERIFIED</div>
+                </div>
               </div>
             </div>
           </div>
@@ -2910,7 +3222,7 @@
         </div>
 
         <!-- Top Section Category Cards -->
-        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--spacing-16);" id="settings-top-grid">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--spacing-16);" id="settings-top-grid">
           <!-- Manage Accounts -->
           <div class="card settings-card-interactive" onclick="switchView('ledger')" style="padding: 16px; background-color: var(--bg-l2); border: var(--border-card); border-radius: 4px; cursor: pointer; display: flex; flex-direction: column; gap: 10px;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -2964,6 +3276,20 @@
             <div>
               <h4 style="margin: 0 0 4px 0; font-size: 13px; font-weight: 700; color: var(--text-primary);">Developer Space</h4>
               <p style="margin: 0; font-size: 11px; color: var(--text-secondary); line-height: 1.4;">Browse APIs, configure webhooks, and secure authentication tokens.</p>
+            </div>
+          </div>
+
+          <!-- Role Management Card -->
+          <div class="card settings-card-interactive" onclick="openRoleManagementModal()" style="padding: 16px; background-color: var(--bg-l2); border: var(--border-card); border-radius: 4px; cursor: pointer; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); display: flex; align-items: center; justify-content: center; color: #10B981;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              </div>
+              <span style="font-family: var(--font-mono), monospace; font-size: 8px; color: var(--text-disabled); font-weight: 700;">SECURITY</span>
+            </div>
+            <div>
+              <h4 style="margin: 0 0 4px 0; font-size: 13px; font-weight: 700; color: var(--text-primary);">Role Management</h4>
+              <p style="margin: 0; font-size: 11px; color: var(--text-secondary); line-height: 1.4;">Configure custom roles, override permissions matrices, assign user access levels.</p>
             </div>
           </div>
         </div>
@@ -3348,6 +3674,101 @@
         </div>
       </section>
       <!-- /Onboarding View -->
+
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <!-- Project Workspace View — Engineering Sprint & Task Tracking Panel -->
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <section class="view-panel" id="project-view" style="padding: var(--spacing-24); flex-direction: column; gap: var(--spacing-24); overflow-y: auto;">
+         <!-- Header -->
+         <div class="view-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-divider); padding-bottom: 12px; margin-bottom: 0;">
+            <div>
+               <h1 class="view-title" style="font-family: var(--font-mono), monospace; font-size: 14px; font-weight: 700; color: #10B981; letter-spacing: 0.05em; margin: 0; text-transform: uppercase;">Project Workspace</h1>
+               <span class="timestamp-label" style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">SPRINT BOARD, ACTIVE TASK DEPOT & WORKFLOW BACKLOG</span>
+            </div>
+            <!-- Sprint Progress -->
+            <div style="display: flex; gap: 12px; align-items: center;">
+               <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 4px 10px; font-size: 11px; font-family: var(--font-sans);">
+                  <span style="color: var(--text-secondary);">Sprint 14:</span> <strong style="color: #C4B5FD;">76% Complete</strong>
+               </div>
+               <button class="btn btn-primary" onclick="openCreateTaskModal()" style="height: 32px; padding: 0 16px; font-size: 11px; font-weight: 700;">+ New Task</button>
+            </div>
+         </div>
+
+         <!-- Board columns -->
+         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; flex-grow: 1; min-height: 400px;" id="sprint-board-container">
+            <!-- Dynamic Task Columns -->
+         </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <!-- Release Pipeline View — Continuous Delivery, Audited Releases   -->
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <section class="view-panel" id="releases-view" style="padding: var(--spacing-24); flex-direction: column; gap: var(--spacing-24); overflow-y: auto;">
+         <div class="view-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-divider); padding-bottom: 12px; margin-bottom: 0;">
+            <div>
+               <h1 class="view-title" style="font-family: var(--font-mono), monospace; font-size: 14px; font-weight: 700; color: #3B82F6; letter-spacing: 0.05em; margin: 0; text-transform: uppercase;">Release Pipeline</h1>
+               <span class="timestamp-label" style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">CONTINUOUS DELIVERY, BUILD ARTIFACTS & PRODUCTION DEPLOYMENTS</span>
+            </div>
+            <div>
+               <button id="btn-trigger-deploy" class="btn btn-primary" onclick="triggerProductionDeployment()" style="height: 32px; padding: 0 16px; font-size: 11px; font-weight: 700; background: #3B82F6; border: none; cursor: pointer; border-radius: 4px; font-family: var(--font-sans);">Trigger Production Deploy</button>
+            </div>
+         </div>
+
+         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+            <!-- Pipeline Map & Logs -->
+            <div class="card" style="padding: 20px; background: var(--bg-l1); border: var(--border-card); border-radius: 4px;">
+               <h3 style="margin-top: 0; margin-bottom: 16px; font-size: 13px; font-weight: 700; color: var(--text-primary); font-family: var(--font-sans);">Pipeline Visual Flow</h3>
+               <!-- Visually rich stages list -->
+               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; position: relative;">
+                  <div style="position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: var(--border-divider); z-index: 1;"></div>
+                  <div style="background: var(--bg-l2); border: 1px solid #10B981; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; z-index: 2; color: #10B981; font-weight: bold; font-size: 9px; box-shadow: 0 0 10px rgba(16,185,129,0.2); font-family: var(--font-sans);">BUILD</div>
+                  <div style="background: var(--bg-l2); border: 1px solid #10B981; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; z-index: 2; color: #10B981; font-weight: bold; font-size: 9px; box-shadow: 0 0 10px rgba(16,185,129,0.2); font-family: var(--font-sans);">TEST</div>
+                  <div style="background: var(--bg-l2); border: 1px solid #10B981; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; z-index: 2; color: #10B981; font-weight: bold; font-size: 9px; box-shadow: 0 0 10px rgba(16,185,129,0.2); font-family: var(--font-sans);">STAGE</div>
+                  <div id="pipeline-stage-prod" style="background: var(--bg-l2); border: 1px solid #3B82F6; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; z-index: 2; color: #3B82F6; font-weight: bold; font-size: 9px; font-family: var(--font-sans); box-shadow: 0 0 10px rgba(59,130,246,0.1);">PROD</div>
+               </div>
+               <div style="background: #000000; border-radius: 4px; padding: 16px; font-family: monospace; font-size: 11px; height: 220px; overflow-y: auto; color: #A6E22E; line-height: 1.5; border: 1px solid rgba(255,255,255,0.08);" id="pipeline-log-console">
+                  [SYSTEM INFO] Pipeline initialized. Awaiting manual trigger for production deployment.
+                  <br>[SYSTEM INFO] Branch: main (Commit: 69b4356)
+                  <br>[SYSTEM INFO] Test suite passed. (96% Coverage, 482 units)
+                  <br>[SYSTEM INFO] Staging deployed to staging-node.aetherlynx.net
+               </div>
+            </div>
+            <!-- Past Releases list -->
+            <div class="card" style="padding: 20px; background: var(--bg-l1); border: var(--border-card); border-radius: 4px;">
+               <h3 style="margin-top: 0; margin-bottom: 16px; font-size: 13px; font-weight: 700; color: var(--text-primary); font-family: var(--font-sans);">Release Log</h3>
+               <div style="display: flex; flex-direction: column; gap: 12px;" id="releases-list-container">
+                  <!-- Dynamic Releases -->
+               </div>
+            </div>
+         </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <!-- Technical Documentation View — Architecture, API references       -->
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <section class="view-panel" id="devdocs-view" style="padding: var(--spacing-24); flex-direction: column; gap: var(--spacing-24); overflow-y: auto;">
+         <div class="view-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-divider); padding-bottom: 12px; margin-bottom: 0;">
+            <div>
+               <h1 class="view-title" style="font-family: var(--font-mono), monospace; font-size: 14px; font-weight: 700; color: #8B5CF6; letter-spacing: 0.05em; margin: 0; text-transform: uppercase;">Technical Documentation</h1>
+               <span class="timestamp-label" style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">ARCHITECTURE MANUALS, CORE PROTOCOLS & INTEGRATION SCHEMA</span>
+            </div>
+            <div>
+               <button class="btn btn-primary" onclick="openWriteDocModal()" style="height: 32px; padding: 0 16px; font-size: 11px; font-weight: 700; background: #8B5CF6; border: none; cursor: pointer; border-radius: 4px; font-family: var(--font-sans);">+ Write Doc</button>
+            </div>
+         </div>
+
+         <div style="display: grid; grid-template-columns: 240px 1fr; gap: 20px; flex-grow: 1; align-items: start;">
+            <!-- Document List Navigation -->
+            <div class="card" style="padding: 16px; background: var(--bg-l1); border: var(--border-card); border-radius: 4px; display: flex; flex-direction: column; gap: 4px;" id="devdocs-nav-menu">
+               <!-- Dynamic Navigation Doc Pages -->
+            </div>
+            <!-- Document Reader Panel -->
+            <div class="card" style="padding: 24px; background: var(--bg-l1); border: var(--border-card); border-radius: 4px; min-height: 400px; display: flex; flex-direction: column; gap: 12px;" id="devdocs-content-container">
+               <!-- Dynamic Doc Content -->
+            </div>
+         </div>
+      </section>
+
 
       <!-- Sticky Footer App Status Bar -->
 
@@ -4239,6 +4660,144 @@
     </div>
   </div>
 
+  <!-- Modal: Create Task -->
+  <div id="create-task-modal" class="modal-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); z-index: 10000; align-items: center; justify-content: center; font-family: var(--font-sans);">
+    <div class="card" style="width: 100%; max-width: 480px; padding: 24px; background: var(--bg-l1); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: var(--border-divider); padding-bottom: 12px;">
+        <span class="section-label" style="font-size: 11px; color: #10B981;">CREATE SPRINT TASK</span>
+        <button onclick="closeCreateTaskModal()" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 18px; line-height: 1;">&times;</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div>
+          <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Task Title</label>
+          <input type="text" id="task-title-input" placeholder="e.g. Optimize SQL indexes" style="width: 100%; height: 36px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); padding: 0 10px; font-size: 13px; outline: none;" />
+        </div>
+        <div>
+          <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Assignee</label>
+          <select id="task-assignee-select" style="width: 100%; height: 36px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); padding: 0 10px; font-size: 13px; outline: none; cursor: pointer;">
+             <!-- Dynamic option values -->
+          </select>
+        </div>
+        <div>
+          <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Column/Status</label>
+          <select id="task-status-select" style="width: 100%; height: 36px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); padding: 0 10px; font-size: 13px; outline: none; cursor: pointer;">
+             <option value="todo">To Do</option>
+             <option value="progress">In Progress</option>
+             <option value="review">In Review</option>
+             <option value="done">Completed</option>
+          </select>
+        </div>
+        <div>
+          <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Difficulty</label>
+          <select id="task-difficulty-select" style="width: 100%; height: 36px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); padding: 0 10px; font-size: 13px; outline: none; cursor: pointer;">
+             <option value="Easy">Easy</option>
+             <option value="Medium">Medium</option>
+             <option value="Hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; border-top: var(--border-divider); padding-top: 12px; margin-top: 4px;">
+        <button class="btn btn-secondary" onclick="closeCreateTaskModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitCreateTask()">Create Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Write Doc -->
+  <div id="write-doc-modal" class="modal-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); z-index: 10000; align-items: center; justify-content: center; font-family: var(--font-sans);">
+    <div class="card" style="width: 100%; max-width: 600px; padding: 24px; background: var(--bg-l1); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: var(--border-divider); padding-bottom: 12px;">
+        <span class="section-label" style="font-size: 11px; color: #10B981;">WRITE TECHNICAL DOCUMENTATION</span>
+        <button onclick="closeWriteDocModal()" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 18px; line-height: 1;">&times;</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div>
+          <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Document Title</label>
+          <input type="text" id="doc-title-input" placeholder="e.g. Tide Bank Integration API" style="width: 100%; height: 36px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); padding: 0 10px; font-size: 13px; outline: none;" />
+        </div>
+        <div>
+          <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Content (Supports basic markdown-like rendering)</label>
+          <textarea id="doc-content-input" placeholder="Enter doc content..." style="width: 100%; height: 180px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); padding: 10px; font-size: 12px; font-family: monospace; resize: none; outline: none;"></textarea>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; border-top: var(--border-divider); padding-top: 12px; margin-top: 4px;">
+        <button class="btn btn-secondary" onclick="closeWriteDocModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitWriteDoc()">Save Document</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Role Configuration & Permission Matrix -->
+  <div id="role-management-modal" class="modal-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); z-index: 10000; align-items: center; justify-content: center; font-family: var(--font-sans);">
+    <div class="card" style="width: 100%; max-width: 760px; padding: 24px; background: var(--bg-l1); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: var(--border-divider); padding-bottom: 12px;">
+        <span class="section-label" style="font-size: 11px; color: #10B981;">ROLE MANAGEMENT & SECURITY MATRIX</span>
+        <button onclick="closeRoleManagementModal()" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 18px; line-height: 1;">&times;</button>
+      </div>
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <!-- Left Pane: Configure Custom Roles -->
+        <div style="display: flex; flex-direction: column; gap: 12px; border-right: var(--border-divider); padding-right: 20px;">
+          <h4 style="margin: 0; font-size: 12px; font-weight: 700; color: var(--text-primary);">Create Custom Role Group</h4>
+          <div>
+            <label style="display: block; font-size: 10px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Role Name</label>
+            <input type="text" id="custom-role-name" placeholder="e.g. Internal Auditor" style="width: 100%; height: 32px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); padding: 0 8px; font-size: 12px;" />
+          </div>
+          <div>
+            <label style="display: block; font-size: 10px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Permitted Views</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 120px; overflow-y: auto; background: var(--bg-l2); border: 1px solid var(--border-card); padding: 8px; border-radius: 4px;" id="custom-role-views-list">
+              <!-- Checkboxes for views -->
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-primary btn-dense" onclick="submitCreateCustomRole()" style="width: 100%;">Save Role Group</button>
+          </div>
+        </div>
+
+        <!-- Right Pane: Assign Role to Employee -->
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <h4 style="margin: 0; font-size: 12px; font-weight: 700; color: var(--text-primary);">Assign Role to Employee</h4>
+          <div>
+            <label style="display: block; font-size: 10px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Select Employee</label>
+            <select id="assign-role-employee" style="width: 100%; height: 32px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); padding: 0 8px; font-size: 12px;">
+              <!-- Dynamic employees list -->
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 10px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Select Access Level / Custom Role</label>
+            <select id="assign-role-select" style="width: 100%; height: 32px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); padding: 0 8px; font-size: 12px;">
+              <option value="Standard">Use Designation Default</option>
+              <!-- Dynamic custom roles -->
+            </select>
+          </div>
+          <div>
+            <button class="btn btn-primary btn-dense" onclick="submitAssignRole()" style="width: 100%;">Save Access Assignment</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Bottom Section: Existing Custom Roles List -->
+      <div style="border-top: var(--border-divider); padding-top: 12px;">
+        <h4 style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; color: var(--text-primary);">Configured Custom Roles</h4>
+        <div style="max-height: 120px; overflow-y: auto; background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; font-size: 11px; font-family: monospace; color: var(--text-secondary);">
+          <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+              <tr style="border-bottom: var(--border-divider);">
+                <th style="padding: 6px;">Role Name</th>
+                <th style="padding: 6px;">Allowed Views</th>
+                <th style="padding: 6px; text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="custom-roles-table-body">
+              <!-- Dynamically populated custom roles -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   <!-- Employee Self-View Overlay — position:fixed, covers main content area  -->
   <!-- Activated when admin/HR clicks "My Employee View" in the top bar       -->
@@ -4288,6 +4847,7 @@
   <!-- /emp-selfview-overlay -->
 
   <!-- JavaScript logic -->
+  <script src="rbac.js"></script>
   <script src="app.js?v=5"></script>
 </body>
 </html>

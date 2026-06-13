@@ -10515,12 +10515,14 @@ async function refreshRegulatoryFeed() {
     const res = await fetch('http://localhost:8000/api/v1/regulations/feed');
     if (res.ok) {
        const docs = await res.json();
-       regulatoryKnowledgeBase = docs;
-       if (indexedEl) indexedEl.innerText = docs.length;
+       // Normalise array vs. envelope
+       regulatoryKnowledgeBase = Array.isArray(docs) ? docs : (docs.regulations || []);
+       if (indexedEl) indexedEl.innerText = regulatoryKnowledgeBase.length;
        if (onlineEl) onlineEl.innerText = "1";
        if (sourceCountEl) sourceCountEl.innerText = "1";
        
        renderRegulatoryFeed();
+       renderBasicComplianceAlerts();
        updateRegKBStats();
     }
   } catch(e) {
@@ -10722,10 +10724,526 @@ function switchComplianceAiTab(tabName) {
 // ── I. Initialization Hook ──────────────────────────────────────────────────
 
 function initRegulatoryEngine() {
+  loadCachedRegData();
+
+  // Initialize basic/advanced toggle view correctly based on toggle state
+  const checkbox = document.getElementById('compliance-ui-toggle');
+  const isAdvanced = checkbox ? checkbox.checked : false;
+  toggleComplianceUiMode(isAdvanced);
+
   if (window.Notification && Notification.permission === 'default') {
     Notification.requestPermission();
   }
 
   // Attempt live crawl via external Python agent
   setTimeout(() => { refreshRegulatoryFeed(); }, 1500);
+}
+
+// ── J. Compliance UI Mode Toggle & Actions ───────────────────────────────────
+
+function toggleComplianceUiMode(checked) {
+  const basicContainer = document.getElementById('compliance-basic-container');
+  const tabBars = document.querySelectorAll('.reg-tab-bar');
+  const panels = document.querySelectorAll('.reg-tab-panel');
+  const slider = document.getElementById('compliance-ui-slider');
+  const knob = document.getElementById('compliance-ui-knob');
+  const basicLabel = document.getElementById('label-basic-view');
+  const advLabel = document.getElementById('label-advanced-view');
+  const checkbox = document.getElementById('compliance-ui-toggle');
+
+  if (checkbox) checkbox.checked = checked;
+
+  if (checked) {
+    // Advanced Mode
+    if (basicContainer) basicContainer.style.display = 'none';
+    tabBars.forEach(bar => bar.style.display = 'flex');
+    
+    // Show active panel
+    switchComplianceAiTab(activeRegTab || 'feed');
+    
+    // Update slider and labels
+    if (slider) slider.style.backgroundColor = 'var(--success)';
+    if (knob) {
+      knob.style.transform = 'translateX(16px)';
+      knob.style.backgroundColor = 'white';
+    }
+    if (basicLabel) {
+      basicLabel.style.color = 'var(--text-disabled)';
+      basicLabel.style.fontWeight = '600';
+    }
+    if (advLabel) {
+      advLabel.style.color = 'var(--success)';
+      advLabel.style.fontWeight = '700';
+    }
+  } else {
+    // Basic Mode
+    if (basicContainer) basicContainer.style.display = 'block';
+    tabBars.forEach(bar => bar.style.display = 'none');
+    panels.forEach(p => p.style.display = 'none');
+    
+    // Update slider and labels
+    if (slider) slider.style.backgroundColor = 'var(--border-divider)';
+    if (knob) {
+      knob.style.transform = 'translateX(0px)';
+      knob.style.backgroundColor = 'var(--text-disabled)';
+    }
+    if (basicLabel) {
+      basicLabel.style.color = 'var(--success)';
+      basicLabel.style.fontWeight = '700';
+    }
+    if (advLabel) {
+      advLabel.style.color = 'var(--text-disabled)';
+      advLabel.style.fontWeight = '600';
+    }
+
+    renderBasicComplianceAlerts();
+  }
+}
+
+function renderBasicComplianceAlerts() {
+  const container = document.getElementById('basic-alerts-list');
+  if (!container) return;
+
+  const searchQuery = (document.getElementById('basic-alerts-search')?.value || '').toLowerCase().trim();
+
+  // Filter alerts by search query
+  const filteredAlerts = regulatoryKnowledgeBase.filter(d => {
+    if (!searchQuery) return true;
+    return d.title.toLowerCase().includes(searchQuery) ||
+           d.summary.toLowerCase().includes(searchQuery) ||
+           d.regulator.toLowerCase().includes(searchQuery) ||
+           d.jurisdiction.toLowerCase().includes(searchQuery);
+  });
+
+  if (filteredAlerts.length === 0) {
+    container.innerHTML = `<div style="text-align: center; padding: 20px; font-size: 11px; color: var(--text-disabled); font-family: var(--font-sans); background: var(--bg-l2);">No alerts found</div>`;
+    return;
+  }
+
+  // Inject spin animation stylesheet once
+  if (!document.getElementById('compliance-spin-style')) {
+    const style = document.createElement('style');
+    style.id = 'compliance-spin-style';
+    style.innerHTML = `
+      @keyframes comp-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  container.innerHTML = filteredAlerts.map((d, index) => {
+    const isNew = d.priority === 'critical' || d.priority === 'high';
+    const originalIndex = regulatoryKnowledgeBase.findIndex(item => item.id === d.id);
+    
+    return `
+      <div class="basic-alert-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background-color: var(--bg-l2); border-bottom: 1px solid var(--border-divider); position: relative; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-l3)'" onmouseout="this.style.backgroundColor='var(--bg-l2)'">
+        <div style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; padding-right: 16px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <a href="#" onclick="showComplianceAlertDetail(${originalIndex}); return false;" style="color: #3B82F6; font-family: var(--font-sans); font-size: 13px; font-weight: 600; text-decoration: none; word-break: break-word; line-height: 1.4;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">
+              ${d.flag ? d.flag + ' ' : ''}${d.title}
+            </a>
+            ${isNew ? `<span style="background-color: #EF4444; color: white; font-family: var(--font-mono), monospace; font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 3px; letter-spacing: 0.05em; display: inline-block; vertical-align: middle;">NEW</span>` : ''}
+          </div>
+          <div style="font-family: var(--font-sans); font-size: 11px; color: var(--text-secondary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+            ${d.summary}
+          </div>
+        </div>
+        
+        <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
+          <!-- Email Frequency Dropdown -->
+          <div style="display: flex; align-items: center; gap: 6px; font-family: var(--font-sans); font-size: 11px; color: var(--text-secondary);">
+            <span>Emails:</span>
+            <select class="basic-alert-email-select" style="background-color: var(--bg-l1); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); font-size: 11px; padding: 4px 8px; outline: none; cursor: pointer;" onchange="saveAlertEmailFrequency('${d.id}', this.value)">
+              <option value="none" ${getAlertEmailFrequency(d.id) === 'none' ? 'selected' : ''}>None</option>
+              <option value="daily" ${getAlertEmailFrequency(d.id) === 'daily' ? 'selected' : ''}>Daily</option>
+              <option value="weekly" ${getAlertEmailFrequency(d.id) === 'weekly' ? 'selected' : ''}>Weekly</option>
+            </select>
+          </div>
+          
+          <!-- Three dot menu trigger -->
+          <div style="position: relative;">
+            <button onclick="toggleAlertActionsDropdown(${originalIndex}, event)" class="alert-menu-btn" style="background: none; border: none; color: var(--text-secondary); font-size: 16px; cursor: pointer; padding: 4px 8px; border-radius: 4px; display: flex; align-items: center; justify-content: center; height: 26px; width: 26px;" onmouseover="this.style.backgroundColor='var(--bg-l4)'; this.style.color='var(--text-primary)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--text-secondary)'">
+              ⋮
+            </button>
+            <!-- Dropdown Menu -->
+            <div id="alert-dropdown-${originalIndex}" class="alert-actions-dropdown" style="display: none; position: absolute; right: 0; top: 100%; width: 180px; background-color: var(--bg-l1); border: 1px solid var(--border-card); border-radius: 4px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); z-index: 1000; padding: 4px 0; font-family: var(--font-sans);">
+              <button onclick="runPredictExposureForAlert(${originalIndex})" style="width: 100%; text-align: left; background: none; border: none; padding: 8px 12px; font-size: 11px; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 8px;" onmouseover="this.style.backgroundColor='var(--bg-l3)'" onmouseout="this.style.backgroundColor='transparent'">
+                <span>📊</span> Predict Exposure
+              </button>
+              <button onclick="runRemediationForAlert(${originalIndex})" style="width: 100%; text-align: left; background: none; border: none; padding: 8px 12px; font-size: 11px; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 8px;" onmouseover="this.style.backgroundColor='var(--bg-l3)'" onmouseout="this.style.backgroundColor='transparent'">
+                <span>🛠️</span> Generate Remediation
+              </button>
+              <button onclick="runCopilotAnalysisForAlert(${originalIndex})" style="width: 100%; text-align: left; background: none; border: none; padding: 8px 12px; font-size: 11px; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 8px;" onmouseover="this.style.backgroundColor='var(--bg-l3)'" onmouseout="this.style.backgroundColor='transparent'">
+                <span>🤖</span> AI Copilot RAG
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function filterBasicAlerts(query) {
+  renderBasicComplianceAlerts();
+}
+
+function toggleAlertActionsDropdown(index, event) {
+  event.stopPropagation();
+  
+  // Close all other dropdowns
+  document.querySelectorAll('.alert-actions-dropdown').forEach(dropdown => {
+    if (dropdown.id !== 'alert-dropdown-' + index) {
+      dropdown.style.display = 'none';
+    }
+  });
+
+  const dropdown = document.getElementById('alert-dropdown-' + index);
+  if (dropdown) {
+    const isVisible = dropdown.style.display === 'block';
+    dropdown.style.display = isVisible ? 'none' : 'block';
+  }
+}
+
+function saveAlertEmailFrequency(alertId, value) {
+  localStorage.setItem('alert_email_freq_' + alertId, value);
+  showToast(`Email frequency updated to: ${value.toUpperCase()}`, 'success');
+}
+
+function getAlertEmailFrequency(alertId) {
+  return localStorage.getItem('alert_email_freq_' + alertId) || 'none';
+}
+
+// Close dropdowns on window click
+window.addEventListener('click', function(event) {
+  if (!event.target.closest('.alert-menu-btn') && !event.target.closest('.alert-actions-dropdown')) {
+    document.querySelectorAll('.alert-actions-dropdown').forEach(dropdown => {
+      dropdown.style.display = 'none';
+    });
+  }
+});
+
+// Modal Control Helpers
+function closeComplianceExposureModal() {
+  const modal = document.getElementById('compliance-exposure-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function closeComplianceRemediationModal() {
+  const modal = document.getElementById('compliance-remediation-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function closeComplianceAlertDetailModal() {
+  const modal = document.getElementById('compliance-alert-detail-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function showComplianceAlertDetail(index) {
+  const d = regulatoryKnowledgeBase[index];
+  if (!d) return;
+
+  const modal = document.getElementById('compliance-alert-detail-modal');
+  const titleEl = document.getElementById('compliance-alert-title');
+  const bodyEl = document.getElementById('compliance-alert-body');
+
+  if (!modal || !bodyEl) return;
+
+  if (titleEl) titleEl.innerText = d.title;
+
+  const publishedStr = d.publishedDate instanceof Date ? 
+    d.publishedDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 
+    d.publishedDate ? new Date(d.publishedDate).toLocaleDateString('en-GB') : 'Unknown';
+
+  bodyEl.innerHTML = `
+    <div style="display: flex; flex-direction: column; gap: 12px; font-family: var(--font-sans);">
+      <div>
+        <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled); display: block;">SUMMARY / REGULATORY DESCRIPTION</span>
+        <div style="font-size: 12px; color: var(--text-primary); line-height: 1.4; margin-top: 4px; background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 12px;">
+          ${d.summary}
+        </div>
+      </div>
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 8px 10px;">
+          <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">JURISDICTION</span>
+          <div style="font-weight: 700; color: var(--text-primary); font-size: 11px; margin-top: 2px;">${d.jurisdiction.toUpperCase()}</div>
+        </div>
+        <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 8px 10px;">
+          <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">REGULATOR</span>
+          <div style="font-weight: 700; color: var(--text-primary); font-size: 11px; margin-top: 2px;">${d.regulator}</div>
+        </div>
+        <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 8px 10px;">
+          <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">PRIORITY</span>
+          <div style="font-weight: 700; color: ${d.priority === 'critical' ? '#EF4444' : d.priority === 'high' ? '#F59E0B' : 'var(--text-primary)'}; font-size: 11px; margin-top: 2px;">${d.priority.toUpperCase()}</div>
+        </div>
+        <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 8px 10px;">
+          <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">PUBLISHED DATE</span>
+          <div style="font-weight: 700; color: var(--text-primary); font-size: 11px; margin-top: 2px;">${publishedStr}</div>
+        </div>
+      </div>
+      
+      ${d.sourceUrl ? `
+        <div style="margin-top: 4px;">
+          <a href="${d.sourceUrl}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; color: var(--success); text-decoration: none; font-size: 11px; font-weight: 700;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">
+            View Official Regulatory Source Document ↗
+          </a>
+        </div>
+      ` : ''}
+    </div>
+  `;
+
+  modal.style.display = 'flex';
+}
+
+async function runPredictExposureForAlert(index) {
+  const d = regulatoryKnowledgeBase[index];
+  if (!d) return;
+
+  const modal = document.getElementById('compliance-exposure-modal');
+  const bodyEl = document.getElementById('compliance-exposure-body');
+  if (!modal || !bodyEl) return;
+
+  bodyEl.innerHTML = `
+    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 150px; gap: 12px;">
+      <div style="font-size: 24px; animation: comp-spin 1s linear infinite; display: inline-block;">⏳</div>
+      <div style="font-size: 12px; color: var(--text-secondary);">Analyzing historical outcomes via RODE Engine...</div>
+    </div>
+  `;
+  modal.style.display = 'flex';
+
+  let dataType = d.category || 'general data privacy';
+  if (d.keywords && d.keywords.length > 0) {
+    dataType = d.keywords[0];
+  }
+  let practice = d.title;
+
+  try {
+    const res = await fetch('http://localhost:8000/api/v1/rode/predict-exposure', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        data_type: dataType,
+        practice: practice,
+        jurisdiction: d.jurisdiction
+      })
+    });
+
+    if (!res.ok) throw new Error("Exposure prediction failed");
+
+    const resData = await res.json();
+    
+    const risk = resData.predicted_risk_level || 'MEDIUM';
+    const riskColor = risk === 'CRITICAL' ? '#EF4444' : risk === 'HIGH' ? '#F59E0B' : risk === 'MEDIUM' ? '#3B82F6' : 'var(--text-secondary)';
+
+    let precedentsHtml = '';
+    if (resData.matching_precedents && resData.matching_precedents.length > 0) {
+      precedentsHtml = resData.matching_precedents.map(p => `
+        <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 10px; margin-top: 8px;">
+          <div style="font-weight: 700; color: var(--text-primary); font-size: 11px;">${p.title}</div>
+          <div style="font-size: 10px; color: var(--text-secondary); margin-top: 2px;">
+            Primary Law: <strong>${p.primary_law}</strong> · Article: <strong>${p.violated_article}</strong>
+          </div>
+          <div style="font-size: 10px; color: var(--text-secondary); margin-top: 2px;">
+            Penalty: <strong style="color: #EF4444;">$${p.penalty_amount_usd.toLocaleString()} USD</strong> · Similarity: <strong>${(p.similarity * 100).toFixed(1)}%</strong>
+          </div>
+          <div style="font-size: 10px; color: var(--text-secondary); margin-top: 4px; font-style: italic; border-left: 2px solid var(--success); padding-left: 6px;">
+            Remediation: ${p.remediation_required}
+          </div>
+        </div>
+      `).join('');
+    } else {
+      precedentsHtml = '<div style="font-style: italic; color: var(--text-disabled); font-size: 10px;">No exact historical precedents matched.</div>';
+    }
+
+    bodyEl.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-l3); padding: 10px 14px; border-radius: 4px; border-left: 4px solid ${riskColor};">
+        <div>
+          <div style="font-size: 9px; font-family: var(--font-mono), monospace; color: var(--text-disabled);">PREDICTED RISK LEVEL</div>
+          <div style="font-size: 14px; font-weight: 800; color: ${riskColor};">${risk}</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 9px; font-family: var(--font-mono), monospace; color: var(--text-disabled);">AVG PENALTY ESTIMATE</div>
+          <div style="font-size: 14px; font-weight: 800; color: #EF4444;">$${(resData.average_penalty_usd || 0).toLocaleString()} USD</div>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+        <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 10px;">
+          <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">DATA FIELD / KEYWORD</span>
+          <div style="font-weight: 700; color: var(--text-primary); font-size: 11px; margin-top: 2px; text-transform: uppercase;">${resData.data_type}</div>
+        </div>
+        <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 10px;">
+          <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">JURISDICTION</span>
+          <div style="font-weight: 700; color: var(--text-primary); font-size: 11px; margin-top: 2px; text-transform: uppercase;">${resData.jurisdiction}</div>
+        </div>
+      </div>
+      <div style="margin-top: 10px;">
+        <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">JUDICIAL REMEDIATION RECOMMENDATION</span>
+        <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 10px; font-size: 11px; color: var(--text-primary); line-height: 1.4; margin-top: 4px;">
+          ${resData.recommended_judicial_remediation}
+        </div>
+      </div>
+      <div style="margin-top: 10px;">
+        <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">HISTORICAL OUTCOME PRECEDENTS</span>
+        ${precedentsHtml}
+      </div>
+      <div style="margin-top: 10px; font-size: 9px; color: var(--text-disabled); font-family: var(--font-mono), monospace; text-align: right;">
+        Confidence: ${Math.round((resData.confidence_score || 0.5) * 100)}% · Powered by RODE Engine
+      </div>
+    `;
+
+    generateAuditLog(
+      personaLabel(activePersona),
+      'RODE Predict Exposure',
+      JSON.stringify({ data_type: dataType, jurisdiction: d.jurisdiction })
+    );
+
+  } catch (err) {
+    console.error(err);
+    bodyEl.innerHTML = `
+      <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 150px; text-align: center; gap: 8px;">
+        <div style="font-size: 24px;">❌</div>
+        <div style="font-size: 12px; color: var(--danger); font-weight: 600;">RODE Engine Offline</div>
+        <div style="font-size: 10px; color: var(--text-disabled); max-width: 250px;">Could not connect to Python microservice on port 8000.</div>
+      </div>
+    `;
+  }
+}
+
+async function runRemediationForAlert(index) {
+  const d = regulatoryKnowledgeBase[index];
+  if (!d) return;
+
+  const modal = document.getElementById('compliance-remediation-modal');
+  const bodyEl = document.getElementById('compliance-remediation-body');
+  if (!modal || !bodyEl) return;
+
+  bodyEl.innerHTML = `
+    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 150px; gap: 12px;">
+      <div style="font-size: 24px; animation: comp-spin 1s linear infinite; display: inline-block;">⏳</div>
+      <div style="font-size: 12px; color: var(--text-secondary);">Generating Policy-as-Code remediation...</div>
+    </div>
+  `;
+  modal.style.display = 'flex';
+
+  let violationType = "Unencrypted PII field";
+  const titleLower = d.title.toLowerCase();
+  const summaryLower = d.summary.toLowerCase();
+  
+  if (titleLower.includes('biometric') || summaryLower.includes('biometric') || titleLower.includes('fingerprint') || summaryLower.includes('fingerprint') || titleLower.includes('facial') || summaryLower.includes('facial')) {
+    violationType = "Biometric without consent";
+  } else if (titleLower.includes('retention') || summaryLower.includes('retention') || titleLower.includes('purge') || summaryLower.includes('purge') || titleLower.includes('delete') || summaryLower.includes('delete')) {
+    violationType = "Missing retention policy";
+  } else if (titleLower.includes('cross-border') || summaryLower.includes('cross-border') || titleLower.includes('transfer') || summaryLower.includes('transfer') || titleLower.includes('sovereignty') || summaryLower.includes('sovereignty')) {
+    violationType = "Illegal cross-border transfer";
+  } else if (titleLower.includes('card') || summaryLower.includes('card') || titleLower.includes('pci') || summaryLower.includes('pci') || titleLower.includes('credit') || summaryLower.includes('credit')) {
+    violationType = "Financial credit card storage";
+  } else if (titleLower.includes('ai') || summaryLower.includes('ai') || titleLower.includes('llm') || summaryLower.includes('llm') || titleLower.includes('model') || summaryLower.includes('model') || titleLower.includes('recruitment') || summaryLower.includes('recruitment')) {
+    violationType = "High-risk AI systems";
+  } else if (titleLower.includes('monitor') || summaryLower.includes('monitor') || titleLower.includes('privacy') || summaryLower.includes('privacy') || titleLower.includes('employee') || summaryLower.includes('employee')) {
+    violationType = "Employee monitoring and privacy addendums";
+  }
+
+  let frameworks = ["GDPR", "DPDP"];
+  const jLower = d.jurisdiction.toLowerCase();
+  if (jLower === 'eu') {
+    frameworks = ["GDPR"];
+  } else if (jLower === 'india') {
+    frameworks = ["DPDP"];
+  } else if (jLower === 'uk') {
+    frameworks = ["FCA", "GDPR"];
+  } else if (jLower === 'singapore') {
+    frameworks = ["PDPA"];
+  } else if (jLower === 'uae') {
+    frameworks = ["DIFC"];
+  } else if (jLower === 'saudi') {
+    frameworks = ["PDPL"];
+  }
+
+  const payload = {
+    violation_type: violationType,
+    frameworks: frameworks,
+    context: `Regulatory Alert: ${d.title}. Description: ${d.summary}`
+  };
+
+  try {
+    const res = await fetch('http://localhost:8000/api/v1/remediate/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) throw new Error("Remediation generation failed");
+
+    const resData = await res.json();
+
+    window.lastGeneratedRemediationCode = resData.generated_code;
+
+    bodyEl.innerHTML = `
+      <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-sans);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-family: var(--font-mono), monospace; font-size: 10px; color: var(--success); font-weight: 700; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); padding: 2px 6px; border-radius: 3px;">
+            ${resData.remediation_type.toUpperCase()} REMEDIATION
+          </span>
+          <span style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--text-disabled);">
+            Confidence: ${Math.round((resData.confidence || 0.85) * 100)}%
+          </span>
+        </div>
+        <div style="font-size: 11px; color: var(--text-primary); line-height: 1.4; border-left: 2px solid var(--success); padding-left: 8px; margin: 4px 0;">
+          ${resData.explanation}
+        </div>
+        <div style="position: relative; margin-top: 6px;">
+          <pre style="background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; padding: 12px; max-height: 250px; overflow: auto; margin: 0; font-family: var(--font-mono), monospace; font-size: 10px; color: #E4E4E7; white-space: pre-wrap; word-break: break-all;">${resData.generated_code}</pre>
+        </div>
+      </div>
+    `;
+
+    generateAuditLog(
+      personaLabel(activePersona),
+      'Compliance Auto-Remediation Generated',
+      JSON.stringify({ violation_type: violationType })
+    );
+
+  } catch (err) {
+    console.error(err);
+    bodyEl.innerHTML = `
+      <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 150px; text-align: center; gap: 8px;">
+        <div style="font-size: 24px;">❌</div>
+        <div style="font-size: 12px; color: var(--danger); font-weight: 600;">Remediation Engine Offline</div>
+        <div style="font-size: 10px; color: var(--text-disabled); max-width: 250px;">Could not connect to Python microservice on port 8000.</div>
+      </div>
+    `;
+  }
+}
+
+function runCopilotAnalysisForAlert(index) {
+  const d = regulatoryKnowledgeBase[index];
+  if (!d) return;
+
+  toggleComplianceUiMode(true);
+
+  switchComplianceAiTab('copilot');
+
+  const input = document.getElementById('reg-copilot-input');
+  if (input) {
+    input.value = `What are the compliance requirements for: ${d.title}?`;
+  }
+
+  queryComplianceCopilot();
+}
+
+function copyRemediationCodeToClipboard() {
+  const code = window.lastGeneratedRemediationCode;
+  if (!code) {
+    showToast("No remediation code to copy", "warning");
+    return;
+  }
+  navigator.clipboard.writeText(code).then(() => {
+    showToast("Remediation code copied to clipboard", "success");
+  }).catch(err => {
+    console.error("Copy failed", err);
+    showToast("Failed to copy code", "danger");
+  });
 }

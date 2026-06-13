@@ -1266,6 +1266,18 @@
             <span class="timestamp-label" style="font-family: var(--font-mono), monospace; font-size: 9px; letter-spacing: 0;">LIVE GOVERNMENT CRAWL · RAG VECTOR SEARCH · SOC2 AUDIT TRAIL</span>
           </div>
           <div style="display: flex; align-items: center; gap: 10px;">
+            <!-- Basic/Advanced Toggle (Compliance.ai Style) -->
+            <div style="display: flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 11px; margin-right: 12px;">
+              <span id="label-basic-view" style="color: var(--success); font-weight: 700;">BASIC</span>
+              <label style="position: relative; display: inline-block; width: 36px; height: 20px; cursor: pointer; margin: 0;">
+                <input type="checkbox" id="compliance-ui-toggle" onchange="toggleComplianceUiMode(this.checked)" style="opacity: 0; width: 0; height: 0; margin: 0;">
+                <span id="compliance-ui-slider" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--border-divider); border-radius: 20px; transition: 0.3s; border: 1px solid var(--border-card);">
+                  <span id="compliance-ui-knob" style="position: absolute; content: ''; height: 14px; width: 14px; left: 2px; bottom: 2px; background-color: var(--text-disabled); border-radius: 50%; transition: 0.3s;"></span>
+                </span>
+              </label>
+              <span id="label-advanced-view" style="color: var(--text-disabled); font-weight: 600;">ADVANCED</span>
+            </div>
+            
             <span id="reg-crawl-status-badge" style="display: flex; align-items: center; gap: 5px; border: 1px solid var(--success); color: var(--success); font-family: var(--font-mono), monospace; font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.05);">
               <span class="crawl-pulse" style="width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block;"></span>
               LIVE · <span id="reg-source-count">0</span>/20 SOURCES
@@ -1275,7 +1287,7 @@
         </div>
 
         <!-- Tab Bar -->
-        <div class="reg-tab-bar" style="display: flex; gap: 0; border-bottom: 1px solid var(--border-divider); margin-bottom: 4px;">
+        <div class="reg-tab-bar" style="display: none; gap: 0; border-bottom: 1px solid var(--border-divider); margin-bottom: 4px;">
           <button class="reg-tab active" id="btn-reg-feed" onclick="switchComplianceAiTab('feed')" style="padding: 10px 20px; font-size: 11px; font-weight: 700; font-family: var(--font-sans); background: none; border: none; border-bottom: 2px solid var(--success); color: var(--success); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
             <span style="width: 7px; height: 7px; border-radius: 50%; background: #EF4444; display: inline-block;"></span> Live Regulatory Feed
           </button>
@@ -1285,6 +1297,25 @@
           <button class="reg-tab" id="btn-reg-audit" onclick="switchComplianceAiTab('audit')" style="padding: 10px 20px; font-size: 11px; font-weight: 600; font-family: var(--font-sans); background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
             ⚡ Audit Engine
           </button>
+        </div>
+
+        <!-- ═══ TAB 0: BASIC ALERTS VIEW (Inspired by Compliance.ai) ═══ -->
+        <div id="compliance-basic-container" style="display: block; width: 100%;">
+          <div style="background-color: var(--bg-l2); border: var(--border-card); border-radius: 4px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-divider); padding-bottom: 10px;">
+              <h2 style="font-family: var(--font-sans); font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0;">Alerts</h2>
+              <div style="position: relative; width: 250px;">
+                <input type="text" id="basic-alerts-search" placeholder="Search alerts..." oninput="filterBasicAlerts(this.value)" style="width: 100%; height: 30px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; color: var(--text-primary); font-size: 11px; padding: 0 10px 0 28px; outline: none;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-disabled);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              </div>
+            </div>
+            
+            <div style="font-family: var(--font-sans); font-size: 10px; font-weight: 700; color: var(--text-disabled); letter-spacing: 0.05em; text-transform: uppercase;">MY ALERTS</div>
+            
+            <div id="basic-alerts-list" style="display: flex; flex-direction: column; gap: 1px; background-color: var(--border-divider); border-radius: 4px; overflow: hidden; border: 1px solid var(--border-divider);">
+              <!-- Alert Rows populated dynamically by js -->
+            </div>
+          </div>
         </div>
 
         <!-- ═══ TAB 1: LIVE REGULATORY FEED ═══ -->
@@ -4845,6 +4876,56 @@
     </div>
   </div>
   <!-- /emp-selfview-overlay -->
+
+  <!-- RODE Exposure Prediction Report Modal -->
+  <div class="modal-backdrop" id="compliance-exposure-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); z-index: 10002; align-items: center; justify-content: center; font-family: var(--font-sans);" onclick="closeComplianceExposureModal()">
+    <div class="card" onclick="event.stopPropagation();" style="max-width: 580px; width: 100%; padding: 24px; background-color: var(--bg-l1); border: 1px solid var(--border-card); border-radius: 6px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.7); display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-divider); padding-bottom: 12px;">
+        <h3 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-primary); font-family: var(--font-mono), monospace; letter-spacing: 0.05em;">📊 RODE EXPOSURE RISK REPORT</h3>
+        <button onclick="closeComplianceExposureModal()" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 18px; line-height: 1;">&times;</button>
+      </div>
+      <div id="compliance-exposure-body" style="font-family: var(--font-sans); font-size: 12px; display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; padding-right: 4px;">
+        <!-- Filled dynamically -->
+      </div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+        <button class="btn btn-secondary" onclick="closeComplianceExposureModal()">Close Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-Remediation Policy-as-Code Modal -->
+  <div class="modal-backdrop" id="compliance-remediation-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); z-index: 10003; align-items: center; justify-content: center; font-family: var(--font-sans);" onclick="closeComplianceRemediationModal()">
+    <div class="card" onclick="event.stopPropagation();" style="max-width: 650px; width: 100%; padding: 24px; background-color: var(--bg-l1); border: 1px solid var(--border-card); border-radius: 6px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.7); display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-divider); padding-bottom: 12px;">
+        <h3 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--success); font-family: var(--font-mono), monospace; letter-spacing: 0.05em;">🛠️ AUTO-REMEDIATION CODE GENERATION</h3>
+        <button onclick="closeComplianceRemediationModal()" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 18px; line-height: 1;">&times;</button>
+      </div>
+      <div id="compliance-remediation-body" style="font-family: var(--font-sans); font-size: 12px; display: flex; flex-direction: column; gap: 12px;">
+        <!-- Filled dynamically -->
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+        <button class="btn btn-secondary" onclick="copyRemediationCodeToClipboard()" id="btn-copy-remediation-code">Copy Remediation Code</button>
+        <button class="btn btn-primary" onclick="closeComplianceRemediationModal()">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raw Alert Details Modal -->
+  <div class="modal-backdrop" id="compliance-alert-detail-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); z-index: 10001; align-items: center; justify-content: center; font-family: var(--font-sans);" onclick="closeComplianceAlertDetailModal()">
+    <div class="card" onclick="event.stopPropagation();" style="max-width: 580px; width: 100%; padding: 24px; background-color: var(--bg-l1); border: 1px solid var(--border-card); border-radius: 6px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.7); display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-divider); padding-bottom: 12px;">
+        <h3 id="compliance-alert-title" style="margin: 0; font-size: 14px; font-weight: 700; color: var(--text-primary); font-family: var(--font-sans);">Alert Details</h3>
+        <button onclick="closeComplianceAlertDetailModal()" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 18px; line-height: 1;">&times;</button>
+      </div>
+      <div id="compliance-alert-body" style="font-family: var(--font-sans); font-size: 12px; display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; padding-right: 4px;">
+        <!-- Filled dynamically -->
+      </div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+        <button class="btn btn-secondary" onclick="closeComplianceAlertDetailModal()">Close Details</button>
+      </div>
+    </div>
+  </div>
+
 
   <!-- JavaScript logic -->
   <script src="rbac.js"></script>

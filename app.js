@@ -10421,7 +10421,7 @@ class RegVectorizer {
 
 // ── F. RAG Compliance Copilot ────────────────────────────────────────────────
 
-function queryComplianceCopilot() {
+async function queryComplianceCopilot() {
   const input = document.getElementById('reg-copilot-input');
   if (!input) return;
   const query = input.value.trim();
@@ -10430,120 +10430,65 @@ function queryComplianceCopilot() {
   const statusEl = document.getElementById('reg-copilot-status');
   const responseEl = document.getElementById('reg-copilot-response');
   const logEl = document.getElementById('reg-copilot-log');
-  if (statusEl) statusEl.innerText = 'SEARCHING...';
+  if (statusEl) statusEl.innerText = 'QUERYING AGENT...';
 
-  // Log the retrieval step
   const timestamp = new Date().toLocaleTimeString('en-GB');
   if (logEl) {
     logEl.innerHTML += `<div style="color: var(--success);">[${timestamp}] QUERY: "${query.substring(0, 50)}..."</div>`;
-    logEl.innerHTML += `<div>[${timestamp}] Tokenizing query...</div>`;
+    logEl.innerHTML += `<div>[${timestamp}] Contacting Compliance Agent API...</div>`;
   }
 
-  // Ensure vectorizer is fitted
-  if (!regVectorizer || regVectorizer.documents.length === 0) {
-    if (regulatoryKnowledgeBase.length === 0) {
-      loadCachedRegData();
+  try {
+    const res = await fetch('http://localhost:8000/api/v1/copilot/query', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query })
+    });
+    
+    if (!res.ok) throw new Error("Agent failed");
+    
+    const data = await res.json();
+    
+    if (logEl) {
+      logEl.innerHTML += `<div style="color: var(--success);">[${timestamp}] Received response (confidence: ${data.confidence})</div>`;
+      logEl.scrollTop = logEl.scrollHeight;
     }
-    regVectorizer = new RegVectorizer();
-    regVectorizer.fit(regulatoryKnowledgeBase);
-    updateRegKBStats();
-  }
 
-  if (logEl) {
-    logEl.innerHTML += `<div>[${timestamp}] Computing TF-IDF vectors...</div>`;
-    logEl.innerHTML += `<div>[${timestamp}] Running cosine similarity search over ${regulatoryKnowledgeBase.length} documents...</div>`;
-  }
-
-  // Retrieve top matches
-  const results = regVectorizer.search(query, 6);
-
-  if (logEl) {
-    logEl.innerHTML += `<div style="color: var(--success);">[${timestamp}] Retrieved ${results.length} relevant documents (threshold: 0.01)</div>`;
-    logEl.scrollTop = logEl.scrollHeight;
-  }
-
-  // Build response
-  if (results.length === 0) {
     if (responseEl) {
       responseEl.innerHTML = `
         <div class="copilot-response-card">
-          <h3>NO RELEVANT REGULATIONS FOUND</h3>
-          <p style="color: var(--text-secondary); font-size: 12px;">The knowledge base did not return results matching your query. Try:</p>
-          <ul style="font-size: 11px; color: var(--text-secondary); padding-left: 16px; margin: 8px 0;">
-            <li>Using specific regulatory terms (e.g., "DPDP consent management")</li>
-            <li>Naming a specific regulator (e.g., "RBI digital lending")</li>
-            <li>Refreshing the regulatory feed to index more documents</li>
-          </ul>
+          <h3>REGULATORY ANALYSIS</h3>
+          <p>${data.answer}</p>
+          <div style="margin-top: 16px;">
+            <span style="font-family: var(--font-mono), monospace; font-size: 10px; color: var(--text-disabled); display: block; margin-bottom: 8px;">CITED SOURCES</span>
+            <span style="color: var(--warning); font-size: 11px;">${data.citations.join(", ")}</span>
+          </div>
+          <div class="copilot-confidence">
+            <span>Confidence: <strong style="color: var(--success);">${Math.round(data.confidence * 100)}%</strong></span>
+            <span>·</span>
+            <span>Backend: Python FastAPI</span>
+          </div>
         </div>`;
     }
-    if (statusEl) statusEl.innerText = '0 RESULTS';
-    return;
-  }
 
-  const topScore = results[0].score;
-  const confidence = Math.min(Math.round(topScore * 350), 97);
+    if (statusEl) statusEl.innerText = `DONE · ${Math.round(data.confidence * 100)}% CONF`;
 
-  // Build synthesized answer from top results
-  let synthesized = '';
-  const topDocs = results.slice(0, 3);
-  topDocs.forEach((r, i) => {
-    if (i === 0) {
-      synthesized += r.document.summary;
-    } else {
-      // Add supplementary context from other results
-      const sentences = r.document.summary.split('. ').filter(s => s.length > 20);
-      if (sentences.length > 0) {
-        synthesized += ' Additionally, ' + sentences[0].toLowerCase() + '.';
-      }
+    generateAuditLog(
+      personaLabel(activePersona),
+      'Compliance Copilot API Query',
+      JSON.stringify({ query: query.substring(0, 80) })
+    );
+
+  } catch(e) {
+    if (responseEl) {
+      responseEl.innerHTML = `
+        <div class="copilot-response-card">
+          <h3>AGENT OFFLINE</h3>
+          <p style="color: var(--danger); font-size: 12px;">Could not reach Python Compliance Agent at localhost:8000.</p>
+        </div>`;
     }
-  });
-
-  // Build citations
-  let citationsHtml = '';
-  results.forEach((r, i) => {
-    const scorePercent = Math.round(r.score * 100);
-    citationsHtml += `
-      <div class="copilot-citation">
-        <span class="cite-num">[${i + 1}]</span>
-        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
-          <span class="cite-title">${r.document.title}</span>
-          <span class="cite-source">${r.document.flag} ${r.document.regulator} · ${r.document.jurisdiction.toUpperCase()} · Relevance: ${scorePercent}%
-            ${r.document.cached ? ' · <span class="reg-cached-badge">CACHED</span>' : ''}
-          </span>
-        </div>
-        <a href="${r.document.sourceUrl}" target="_blank" rel="noopener" style="color: var(--success); font-size: 10px; text-decoration: none; flex-shrink: 0;" title="Open source">↗</a>
-      </div>`;
-  });
-
-  if (responseEl) {
-    responseEl.innerHTML = `
-      <div class="copilot-response-card">
-        <h3>REGULATORY ANALYSIS</h3>
-        <p>${synthesized}</p>
-        <div style="margin-top: 16px;">
-          <span style="font-family: var(--font-mono), monospace; font-size: 10px; color: var(--text-disabled); display: block; margin-bottom: 8px;">CITED SOURCES (${results.length} documents retrieved)</span>
-          ${citationsHtml}
-        </div>
-        <div class="copilot-confidence">
-          <span>Confidence: <strong style="color: ${confidence > 70 ? 'var(--success)' : confidence > 40 ? 'var(--warning)' : 'var(--danger)'};">${confidence}%</strong></span>
-          <span>·</span>
-          <span>${results.length} sources matched</span>
-          <span>·</span>
-          <span>Vocab: ${regVectorizer ? regVectorizer.getVocabSize() : 0} terms</span>
-          <span>·</span>
-          <span>Index: TF-IDF</span>
-        </div>
-      </div>`;
+    if (statusEl) statusEl.innerText = 'ERROR';
   }
-
-  if (statusEl) statusEl.innerText = `${results.length} RESULTS · ${confidence}% CONF`;
-
-  // SOC2 audit log
-  generateAuditLog(
-    personaLabel(activePersona),
-    'Compliance Copilot RAG Query',
-    JSON.stringify({ query: query.substring(0, 80), results: results.length, confidence: confidence + '%' })
-  );
 }
 
 
@@ -10560,90 +10505,33 @@ async function refreshRegulatoryFeed() {
 
   const progressEl = document.getElementById('reg-crawl-progress');
   const onlineEl = document.getElementById('reg-crawl-online');
-  const failedEl = document.getElementById('reg-crawl-failed');
   const indexedEl = document.getElementById('reg-crawl-indexed');
-  const timeEl = document.getElementById('reg-crawl-time');
   const sourceCountEl = document.getElementById('reg-source-count');
-  const badge = document.getElementById('reg-crawl-status-badge');
+  const timeEl = document.getElementById('reg-crawl-time');
 
-  // Reset counters
-  let online = 0, failed = 0, indexed = 0;
-  const totalSources = REGULATORY_SOURCES.length;
+  if (progressEl) progressEl.style.width = '50%';
 
-  // Start with cached data
-  loadCachedRegData();
-  indexed = regulatoryKnowledgeBase.length;
-
-  // Attempt live crawl for each source
-  for (let i = 0; i < totalSources; i++) {
-    const source = REGULATORY_SOURCES[i];
-    const progress = Math.round(((i + 1) / totalSources) * 100);
-    if (progressEl) progressEl.style.width = progress + '%';
-
-    try {
-      const docs = await crawlSingleSource(source);
-      if (docs && docs.length > 0) {
-        // Merge live docs (deduplicate by title similarity)
-        docs.forEach(d => {
-          const exists = regulatoryKnowledgeBase.some(existing =>
-            existing.title.substring(0, 40) === d.title.substring(0, 40)
-          );
-          if (!exists) {
-            regulatoryKnowledgeBase.push(d);
-            indexed++;
-            extractDeadlinesFromDoc(d);
-            if (d.priority === 'critical' && window.Notification && Notification.permission === 'granted') {
-              new Notification('Critical Regulatory Update: ' + d.regulator, { body: d.title });
-            }
-          }
-        });
-        online++;
-      } else {
-        failed++;
-      }
-    } catch (e) {
-      failed++;
+  try {
+    const res = await fetch('http://localhost:8000/api/v1/regulations/feed');
+    if (res.ok) {
+       const docs = await res.json();
+       regulatoryKnowledgeBase = docs;
+       if (indexedEl) indexedEl.innerText = docs.length;
+       if (onlineEl) onlineEl.innerText = "1";
+       if (sourceCountEl) sourceCountEl.innerText = "1";
+       
+       renderRegulatoryFeed();
+       updateRegKBStats();
     }
-
-    // Update status UI
-    if (onlineEl) onlineEl.innerText = online;
-    if (failedEl) failedEl.innerText = failed;
-    if (indexedEl) indexedEl.innerText = indexed;
-    if (sourceCountEl) sourceCountEl.innerText = online;
+  } catch(e) {
+     console.error("Compliance Agent offline", e);
   }
 
-  // Finalize
-  regFeedLastSync = new Date();
-  if (timeEl) timeEl.innerText = regFeedLastSync.toLocaleTimeString('en-GB');
   if (progressEl) progressEl.style.width = '100%';
-
-  // Update badge
-  if (badge) {
-    if (online > 0) {
-      badge.style.borderColor = 'var(--success)';
-      badge.style.color = 'var(--success)';
-    } else {
-      badge.style.borderColor = 'var(--warning)';
-      badge.style.color = 'var(--warning)';
-    }
-  }
-
-  // Re-fit vectorizer
-  regVectorizer = new RegVectorizer();
-  regVectorizer.fit(regulatoryKnowledgeBase);
-  updateRegKBStats();
-
-  // Render feed
-  renderRegulatoryFeed();
-
+  setTimeout(() => { if (progressEl) progressEl.style.width = '0'; }, 1000);
+  if (timeEl) timeEl.innerText = new Date().toLocaleTimeString('en-GB');
+  
   regCrawlInProgress = false;
-  showToast(`Regulatory feed synced: ${indexed} documents indexed from ${online} live sources.`, online > 0 ? 'success' : 'neutral');
-
-  generateAuditLog(
-    personaLabel(activePersona),
-    'Regulatory Feed Crawl Completed',
-    JSON.stringify({ online, failed, indexed, timestamp: regFeedLastSync.toISOString() })
-  );
 }
 
 function renderRegulatoryFeed() {
@@ -10838,13 +10726,6 @@ function initRegulatoryEngine() {
     Notification.requestPermission();
   }
 
-  // Load cached data immediately so UI is never empty
-  loadCachedRegData();
-  regVectorizer = new RegVectorizer();
-  regVectorizer.fit(regulatoryKnowledgeBase);
-  renderRegulatoryFeed();
-  updateRegKBStats();
-
-  // Attempt live crawl in background (non-blocking)
+  // Attempt live crawl via external Python agent
   setTimeout(() => { refreshRegulatoryFeed(); }, 1500);
 }

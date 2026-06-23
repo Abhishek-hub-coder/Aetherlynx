@@ -1,0 +1,37 @@
+# Vercel
+.vercel
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Databases — never commit DB files or backups (contain sensitive data)
+*.db
+*.db-shm
+*.db-wal
+*.bak
+*.db.bak
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets / security reports
+bandit_report.json
+semgrep_report.json
+secure_vault/
+
+# Misc
+*.pages
+testssl.sh/

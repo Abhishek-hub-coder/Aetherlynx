@@ -122,6 +122,10 @@
 
         <!-- Bottom Section Shortcuts -->
         <div class="sidebar-shortcuts-section" style="border-top: 1px solid var(--border-divider); padding-top: 12px; margin-top: auto; font-family: var(--font-sans); font-size: 11px;">
+          <span class="section-label" style="font-size: 9px; color: var(--text-disabled); display: block; margin-bottom: 8px;">QUICK ACTIONS</span>
+          <div id="role-quick-actions" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;">
+             <!-- Dynamic quick shortcuts populated via JS state -->
+          </div>
           <span class="section-label" style="font-size: 9px; color: var(--text-disabled); display: block; margin-bottom: 4px;">SHORTCUTS</span>
           <div class="shortcut-item" style="display: flex; align-items: center; gap: 8px; color: var(--text-secondary);">
             <span style="font-family: monospace; font-size: 10px; padding: 1px 4px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 2px; color: var(--text-disabled);">⌘K</span>
@@ -175,10 +179,42 @@
           
           <!-- Divider -->
           <div style="width: 1px; height: 16px; background: var(--border-divider);"></div>
+
+          <!-- Language Switcher Component -->
+          <div class="lang-switcher" style="display: flex; align-items: center; gap: 4px; font-family: var(--font-sans); font-size: 11px;">
+            <span>🌐</span>
+            <select id="lang-switcher-select" onchange="switchAppLanguage(this.value)" style="background: transparent; border: none; color: var(--text-primary); font-size: 11px; font-weight: 600; outline: none; cursor: pointer; font-family: var(--font-sans);">
+              <option value="en" style="background: var(--bg-l1); color: var(--text-primary);">🇬🇧 English</option>
+              <option value="ar" style="background: var(--bg-l1); color: var(--text-primary);">🇦🇪 العربية</option>
+              <option value="hi" style="background: var(--bg-l1); color: var(--text-primary);">🇮🇳 हिन्दी</option>
+              <option value="ur" style="background: var(--bg-l1); color: var(--text-primary);">🇵🇰 اردو</option>
+              <option value="bn" style="background: var(--bg-l1); color: var(--text-primary);">🇧🇩 বাংলা</option>
+              <option value="tl" style="background: var(--bg-l1); color: var(--text-primary);">🇵🇭 Filipino</option>
+            </select>
+          </div>
+
+          <!-- Divider -->
+          <div style="width: 1px; height: 16px; background: var(--border-divider);"></div>
+
           
+          <!-- Legal Entity Selector Dropdown -->
+          <div class="topbar-entity-block" style="display: flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 11px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 4px; padding: 4px 10px;">
+            <span style="color: var(--success); font-weight: 700; font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; margin-right: 2px;">Legal Entity:</span>
+            <select id="entity-selector" onchange="changeEntity(this.value)" style="background: transparent; border: none; color: var(--text-primary); font-size: 11px; font-weight: 600; outline: none; cursor: pointer; padding-right: 4px; font-family: var(--font-sans);">
+              <option value="india_pvt" style="background: var(--bg-l1); color: var(--text-primary);">India Pvt Ltd (Delhi)</option>
+              <option value="india_llp" style="background: var(--bg-l1); color: var(--text-primary);">India LLP (Mumbai)</option>
+              <option value="uk_ltd" style="background: var(--bg-l1); color: var(--text-primary);">UK Ltd (London)</option>
+              <option value="uae_ltd" style="background: var(--bg-l1); color: var(--text-primary);">AetherLynx UAE Ltd (Dubai)</option>
+            </select>
+          </div>
+
+          <!-- Divider -->
+          <div style="width: 1px; height: 16px; background: var(--border-divider);"></div>
+
           <!-- User Email & Sign out -->
           <!-- Persona Selector Dropdown -->
-          <div class="topbar-user-block" style="display: flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 11px; background: var(--bg-l3); border: 1px solid var(--border-card); border-radius: 4px; padding: 4px 10px;">
+          <div class="topbar-user-block" style="display: flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 11px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 4px; padding: 4px 10px;">
+            <span style="color: #A78BFA; font-weight: 700; font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; margin-right: 2px;">Role/User Switcher:</span>
             <div class="avatar avatar-header" id="avatar-user" style="width: 20px; height: 20px; border-radius: 50%; background: var(--success); color: #FFF; font-weight: bold; display: flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; line-height: 1;">SA</div>
             <select id="persona-selector" onchange="changePersona(this.value)" style="background: transparent; border: none; color: var(--text-primary); font-size: 11px; font-weight: 600; outline: none; cursor: pointer; padding-right: 4px; font-family: var(--font-sans);">
               <option value="superadmin" style="background: var(--bg-l1); color: var(--text-primary);">Siddharth Rao (COO, C-Level)</option>
@@ -206,101 +242,157 @@
             <h1 class="view-title" style="font-family:var(--font-sans); font-weight:700; letter-spacing:-0.02em;">AetherLynx OS Cockpit</h1>
             <span class="timestamp-label" style="color:var(--text-secondary);">AUTONOMOUS GOVERNANCE & COMPANY TWIN SYNCED</span>
           </div>
-          <div class="header-actions">
+          <div class="header-actions" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <!-- Goal-Gradient Payroll Progress -->
+            <div class="payroll-progress-badge" style="display:flex; flex-direction:column; gap:2px; background:rgba(14,165,233,0.06); border:1px solid rgba(14,165,233,0.15); padding:4px 10px; border-radius:4px; font-size:10px; font-family:var(--font-sans);">
+              <span style="color:var(--text-secondary); font-weight:500;">PAYROLL PROGRESS</span>
+              <span style="color:var(--info); font-weight:700;">3 of 5 June items confirmed — complete by Friday</span>
+            </div>
             <!-- Autonomous Governance Status Badge -->
             <div class="governance-summary-badge" style="display:flex; align-items:center; gap:8px; background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.15); padding:6px 12px; border-radius:4px; font-size:11px;">
               <span class="dot-indicator green" style="box-shadow: 0 0 6px #10B981;"></span>
               <span style="color:var(--text-secondary);">GOVERNANCE AUTO-PILOT:</span>
-              <strong style="color:var(--success); font-family:monospace; font-weight:700;" id="governance-percent">82.4%</strong>
+              <strong style="color:var(--success); font-family:monospace; font-weight:700;" id="governance-percent">82.4% <span style="color:var(--text-secondary); font-size:9px; font-weight:normal; margin-left:2px;">(target: 85%)</span></strong>
             </div>
             <button class="btn btn-secondary" onclick="switchView('onboarding')" tabindex="0">
               + Onboard Employee
             </button>
-            <button class="btn btn-primary" onclick="simulateRunPayroll()" tabindex="0">
+            <button class="btn btn-secondary" style="border-color: var(--info); color: var(--info); font-weight: 700;" onclick="simulateRunPayroll()" tabindex="0">
               Run Payroll
             </button>
           </div>
         </div>
 
         <div id="executive-dashboard-contents">
-          <!-- 5 Health Scores (Top Section) -->
-        <div class="health-scores-grid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:var(--spacing-16); margin-bottom:4px;">
-          <!-- Business Health -->
-          <div class="card kpi-card" tabindex="0">
-            <div class="kpi-content">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="section-label">BUSINESS HEALTH</span>
-                <span class="dot-indicator green"></span>
+          <!-- EMERGENCY COUNTDOWN BANNER (Legal / Urgency) -->
+          <div class="emergency-banner" style="background: linear-gradient(90deg, #DC2626 0%, #EF4444 100%); color: white; padding: 14px 20px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; box-shadow: 0 4px 14px rgba(220, 38, 38, 0.25); font-family: var(--font-sans);">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span style="font-size: 20px;">⚠️</span>
+              <div>
+                <span style="font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; display: block; line-height: 1; margin-bottom: 3px; color: rgba(255,255,255,0.9);">CRITICAL LEGAL DEADLINE INCOMING</span>
+                <span style="font-size: 12px; font-weight: 500;">TDS Withholding Filing (Form 24Q) is due in <strong id="tds-countdown" style="font-family: var(--font-mono), monospace; font-weight: 700; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 3px; font-size: 13px;">48h 00m 00s</strong> to avoid statutory Section 234E penalty fee.</span>
               </div>
-              <span class="kpi-value" style="font-size:20px; font-weight:600;">94%</span>
-              <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Target: 90% • Optimal</div>
-              <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
-                <div class="progress-bar" style="height:100%; width:94%; background:var(--success);"></div>
+            </div>
+            <a href="#" onclick="switchView('compliance'); showToast('Opening compliance filing desk...', 'info'); return false;" style="color: white; font-weight: 700; text-decoration: none; font-size: 12px; border: 1px solid rgba(255,255,255,0.4); padding: 6px 14px; border-radius: 4px; transition: all 0.2s; background: rgba(255,255,255,0.15);" onmouseover="this.style.background='white'; this.style.color='#DC2626'" onmouseout="this.style.background='rgba(255,255,255,0.15)'; this.style.color='white'">File now →</a>
+          </div>
+
+          <!-- STANDALONE APPROVALS URGENCY CARD (Workplace Psychology) -->
+          <div class="card approvals-urgency-card" style="background: rgba(239, 68, 68, 0.05); border: 1.5px solid #EF4444; border-radius: 6px; padding: 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.08); font-family: var(--font-sans);">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div style="width: 8px; height: 8px; background: #EF4444; border-radius: 50%; display: inline-block; animation: pulse-red 1.5s infinite; box-shadow: 0 0 8px #EF4444;"></div>
+              <div>
+                <h3 style="font-size: 13px; font-weight: 700; color: #EF4444; margin: 0; text-transform: uppercase; letter-spacing: 0.05em;">2 Approvals Pending Action</h3>
+                <p style="font-size: 11px; color: var(--text-secondary); margin: 2px 0 0 0;">Team payroll and reimbursement requests are currently blocked waiting for your confirmation.</p>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="switchView('approvals')" style="background: #EF4444; border-color: #EF4444; color: white; padding: 6px 16px; font-size: 11px; font-weight: 700; border-radius: 4px;" onmouseover="this.style.background='#DC2626'" onmouseout="this.style.background='#EF4444'">Review Approvals →</button>
+          </div>
+
+          <!-- 5 Health Scores (Top Section) with Progressive Disclosure -->
+          <div class="health-scores-grid" id="main-health-grid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--spacing-16); margin-bottom:4px;">
+            <!-- Business Health -->
+            <div class="card kpi-card" tabindex="0" title="Business Health Score: Overall operating margin, run-rate, and burn parameters. Thresholds: Green >= 95%, Amber 90-94%, Red < 90%">
+              <div class="kpi-content">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="section-label">BUSINESS HEALTH</span>
+                  <span class="dot-indicator amber"></span>
+                </div>
+                <span class="kpi-value" style="font-size:20px; font-weight:600; color: var(--text-primary);">94% <span style="font-size: 11px; font-weight: 600; color: var(--warning); margin-left: 2px;">↑ 1.2%</span></span>
+                <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Target: 90% • Optimal</div>
+                <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
+                  <div class="progress-bar" style="height:100%; width:94%; background:var(--warning);"></div>
+                </div>
+              </div>
+            </div>
+            <!-- Compliance Health -->
+            <div class="card kpi-card" onclick="switchView('compliance')" tabindex="0" title="Compliance Health Score: ESI, PF, and TDS filing records matching statutory timelines. Thresholds: Green >= 95%, Amber 90-94%, Red < 90%">
+              <div class="kpi-content">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="section-label" title="Autonomous Compliance Desk: Automated filing ledger checking ESI, PF, and TDS withholding balances against regional rules in real-time.">COMPLIANCE HUB</span>
+                  <span class="dot-indicator green"></span>
+                </div>
+                <span class="kpi-value" style="font-size:20px; font-weight:600; color: var(--text-primary);" id="compliance-overall-val">98.2% <span style="font-size: 11px; font-weight: 600; color: var(--success); margin-left: 2px;">↑ 0.2%</span></span>
+                <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">ESI/PF/TDS Filings</div>
+                <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
+                  <div class="progress-bar" style="height:100%; width:98%; background:var(--success);" id="compliance-health-bar"></div>
+                </div>
+              </div>
+            </div>
+            <!-- Financial Health -->
+            <div class="card kpi-card" onclick="switchView('cfo')" tabindex="0" title="Financial Runway Health: Active cash balances divided by monthly cash burn. Thresholds: Green >= 95%, Amber 90-94%, Red < 90%">
+              <div class="kpi-content">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="section-label">FINANCIAL RUNWAY</span>
+                  <span class="dot-indicator amber"></span>
+                </div>
+                <span class="kpi-value" style="font-size:20px; font-weight:600; color: var(--text-primary);">91% <span style="font-size: 11px; font-weight: 600; color: var(--warning); margin-left: 2px;">↓ 1.5%</span></span>
+                <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Runway: 24.2 Months</div>
+                <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
+                  <div class="progress-bar" style="height:100%; width:91%; background:var(--warning);"></div>
+                </div>
               </div>
             </div>
           </div>
-          <!-- Workforce Health -->
-          <div class="card kpi-card" onclick="switchView('workforce')" tabindex="0">
-            <div class="kpi-content">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="section-label">WORKFORCE HEALTH</span>
-                <span class="dot-indicator green"></span>
+
+          <!-- Progressive Disclosure Toggle Controls -->
+          <div style="display: flex; justify-content: flex-end; margin-top: 8px; margin-bottom: 12px;">
+            <button id="btn-toggle-extra-metrics" onclick="toggleExtraMetrics()" style="font-family: var(--font-sans); font-size: 10px; font-weight: 700; color: var(--accent); background: rgba(14, 165, 233, 0.05); border: 1px solid rgba(14, 165, 233, 0.2); border-radius: 4px; padding: 4px 10px; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s;">
+              <span>+ View Workforce &amp; Operations Metrics</span>
+            </button>
+          </div>
+
+          <div class="health-scores-grid hidden" id="extra-health-grid" style="display: none; grid-template-columns: repeat(2, 1fr); gap: var(--spacing-16); margin-bottom: 16px;">
+            <!-- Workforce Health -->
+            <div class="card kpi-card" onclick="switchView('workforce')" tabindex="0" title="Workforce Health Score: Aggregated team retention, low burnout rates, and payroll satisfaction indices. Thresholds: Green >= 90%, Amber 80-89%, Red < 80%">
+              <div class="kpi-content">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="section-label">WORKFORCE HEALTH</span>
+                  <span class="dot-indicator green"></span>
+                </div>
+                <span class="kpi-value" style="font-size:20px; font-weight:600; color: var(--text-primary);" id="stat-workforce-score">96% <span style="font-size: 11px; font-weight: 600; color: var(--success); margin-left: 2px;">↑ 0.5%</span></span>
+                <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Burnout: Low • Active</div>
+                <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
+                  <div class="progress-bar" style="height:100%; width:96%; background:var(--success);"></div>
+                </div>
               </div>
-              <span class="kpi-value" style="font-size:20px; font-weight:600;" id="stat-workforce-score">96%</span>
-              <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Burnout: Low • Active</div>
-              <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
-                <div class="progress-bar" style="height:100%; width:96%; background:var(--success);"></div>
+            </div>
+            <!-- Operational Health -->
+            <div class="card kpi-card" tabindex="0" title="Operations Rate Health: Active status of banking integrations and OCR automated audit validators. Thresholds: Green >= 95%, Amber 90-94%, Red < 90%">
+              <div class="kpi-content">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="section-label">OPERATIONS RATE</span>
+                  <span class="dot-indicator green"></span>
+                </div>
+                <span class="kpi-value" style="font-size:20px; font-weight:600; color: var(--text-primary);">95% <span style="font-size: 11px; font-weight: 600; color: var(--success); margin-left: 2px;">↑ 2.1%</span></span>
+                <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Gateways Check stable</div>
+                <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
+                  <div class="progress-bar" style="height:100%; width:95%; background:var(--success);"></div>
+                </div>
               </div>
             </div>
           </div>
-          <!-- Compliance Health -->
-          <div class="card kpi-card" onclick="switchView('compliance')" tabindex="0">
-            <div class="kpi-content">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="section-label">COMPLIANCE HUB</span>
-                <span class="dot-indicator green"></span>
-              </div>
-              <span class="kpi-value" style="font-size:20px; font-weight:600;" id="compliance-overall-val">98.2%</span>
-              <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">ESI/PF/TDS Filings</div>
-              <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
-                <div class="progress-bar" style="height:100%; width:98%; background:var(--success);" id="compliance-health-bar"></div>
-              </div>
-            </div>
-          </div>
-          <!-- Financial Health -->
-          <div class="card kpi-card" onclick="switchView('cfo')" tabindex="0">
-            <div class="kpi-content">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="section-label">FINANCIAL RUNWAY</span>
-                <span class="dot-indicator green"></span>
-              </div>
-              <span class="kpi-value" style="font-size:20px; font-weight:600;">91%</span>
-              <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Runway: 24.2 Months</div>
-              <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
-                <div class="progress-bar" style="height:100%; width:91%; background:var(--success);"></div>
-              </div>
-            </div>
-          </div>
-          <!-- Operational Health -->
-          <div class="card kpi-card" tabindex="0">
-            <div class="kpi-content">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="section-label">OPERATIONS RATE</span>
-                <span class="dot-indicator green"></span>
-              </div>
-              <span class="kpi-value" style="font-size:20px; font-weight:600;">95%</span>
-              <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Gateways Check stable</div>
-              <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
-                <div class="progress-bar" style="height:100%; width:95%; background:var(--success);"></div>
-              </div>
-            </div>
-          </div>
-        </div>
+
+          <script>
+            function toggleExtraMetrics() {
+              const extraGrid = document.getElementById("extra-health-grid");
+              const btn = document.getElementById("btn-toggle-extra-metrics");
+              if (!extraGrid || !btn) return;
+              if (extraGrid.style.display === "none") {
+                extraGrid.style.display = "grid";
+                extraGrid.classList.remove("hidden");
+                btn.querySelector("span").innerText = "− Hide Workforce & Operations Metrics";
+              } else {
+                extraGrid.style.display = "none";
+                extraGrid.classList.add("hidden");
+                btn.querySelector("span").innerText = "+ View Workforce & Operations Metrics";
+              }
+            }
+          </script>
 
         <!-- Bloomberg Terminal style AI Executive Daily Briefing -->
         <div class="card briefing-panel" id="executive-briefing" style="background-color:#0B0F15; border:1px solid #1E293B; padding:var(--spacing-16);">
           <div class="briefing-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:0.5px solid rgba(255,255,255,0.04); padding-bottom:6px; margin-bottom:10px;">
-            <span class="section-label terminal-title" style="color:#0EA5E9; font-family:'IBM Plex Mono', monospace; font-size:10px;">AETHERLYNX OPERATIONS DAILY BRIEFING v1.0.8</span>
+            <span class="section-label terminal-title" style="color:#0EA5E9; font-family:'IBM Plex Mono', monospace; font-size:10px;">AETHERLYNX OPERATIONS DAILY BRIEFING · LIVE DATA SYNC</span>
             <span class="timestamp-label" id="briefing-time" style="font-family:'IBM Plex Mono', monospace; font-size:9px;">31-MAY-2026 15:30 UTC</span>
           </div>
           <div class="briefing-body" id="briefing-content" style="font-family:'IBM Plex Mono', monospace; font-size:11px; color:#38BDF8; line-height:1.6; white-space:pre-line; max-height:180px; overflow-y:auto;">
@@ -313,6 +405,49 @@
           <span class="section-label">EXCEPTIONS REQUIRING ATTENTION</span>
           <div class="alerts-grid" id="alerts-list-container">
             <!-- Populated dynamically via JS state -->
+          </div>
+        </div>
+
+        <!-- Completed Today Micro-Confirmation Section -->
+        <div class="completed-today-strip" id="completed-today-section" style="background-color: var(--bg-l1); border: var(--border-card); border-radius: 4px; padding: var(--spacing-16); display: flex; flex-direction: column; gap: var(--spacing-12);">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span class="section-label" style="color: var(--success); display: flex; align-items: center; gap: 6px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="color: var(--success);"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              ACTIONS COMPLETED TODAY
+            </span>
+            <span class="timestamp-label" style="font-family: var(--font-mono), monospace; font-size: 9px; color: var(--success); background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 3px;" id="completed-today-count">3 ACTIONS CLOSED</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--spacing-12);" id="completed-today-list">
+            <!-- Closed Action 1 -->
+            <div style="background-color: rgba(16, 185, 129, 0.02); border: 1px dashed rgba(16, 185, 129, 0.2); border-radius: 4px; padding: var(--spacing-12); display: flex; align-items: center; gap: var(--spacing-12);">
+              <div style="width: 20px; height: 20px; border-radius: 50%; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="color: var(--success);"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+              <div style="flex-grow: 1;">
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-primary); text-decoration: line-through; opacity: 0.75;">TDS Form 24Q Filing Prepared</div>
+                <div style="font-size: 9px; color: var(--text-secondary); margin-top: 1px;">Auto-submitted to Cleartax gateway · 10:45 AM</div>
+              </div>
+            </div>
+            <!-- Closed Action 2 -->
+            <div style="background-color: rgba(16, 185, 129, 0.02); border: 1px dashed rgba(16, 185, 129, 0.2); border-radius: 4px; padding: var(--spacing-12); display: flex; align-items: center; gap: var(--spacing-12);">
+              <div style="width: 20px; height: 20px; border-radius: 50%; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="color: var(--success);"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+              <div style="flex-grow: 1;">
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-primary); text-decoration: line-through; opacity: 0.75;">KYC Variance Alert Resolved</div>
+                <div style="font-size: 9px; color: var(--text-secondary); margin-top: 1px;">Developer profile discrepancy verified via biometrics API · 02:15 PM</div>
+              </div>
+            </div>
+            <!-- Closed Action 3 -->
+            <div style="background-color: rgba(16, 185, 129, 0.02); border: 1px dashed rgba(16, 185, 129, 0.2); border-radius: 4px; padding: var(--spacing-12); display: flex; align-items: center; gap: var(--spacing-12);">
+              <div style="width: 20px; height: 20px; border-radius: 50%; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="color: var(--success);"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+              <div style="flex-grow: 1;">
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-primary); text-decoration: line-through; opacity: 0.75;">DORA Policy Alignment Check</div>
+                <div style="font-size: 9px; color: var(--text-secondary); margin-top: 1px;">Regulatory intelligence scan completed on active repos · 04:30 PM</div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -374,8 +509,8 @@
               <span class="section-label">CORPORATE SPEND TRAJECTORY</span>
               <span class="timestamp-label">LAST 6 MONTHS</span>
             </div>
-            <div class="chart-container">
-              <svg class="spend-svg-chart" viewBox="0 0 500 200" preserveAspectRatio="none">
+            <div class="chart-container" style="height: 260px;">
+              <svg class="spend-svg-chart" viewBox="0 0 500 200" preserveAspectRatio="none" style="overflow: visible;">
                 <!-- Grid Lines -->
                 <line x1="40" y1="20" x2="480" y2="20" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
                 <line x1="40" y1="70" x2="480" y2="70" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
@@ -388,6 +523,10 @@
                 <text x="30" y="124" fill="#475569" font-size="11" text-anchor="end">₹10L</text>
                 <text x="30" y="174" fill="#475569" font-size="11" text-anchor="end">₹0</text>
                 
+                <!-- Planned Spend Baseline (dashed) -->
+                <path d="M 40 145 L 128 125 L 216 115 L 304 95 L 392 80 L 480 75" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" stroke-dasharray="3,3" />
+                <text x="50" y="152" fill="#64748B" font-size="9" font-family="'IBM Plex Mono', monospace">Planned Spend Baseline</text>
+                
                 <!-- Line path (solid stroke, no gradient fill) -->
                 <path d="M 40 140 L 128 115 L 216 130 L 304 90 L 392 75 L 480 60" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="spend-chart-line" />
                 
@@ -398,6 +537,21 @@
                 <circle cx="304" cy="90" r="4" fill="#0EA5E9" stroke="#141920" stroke-width="1.5" />
                 <circle cx="392" cy="75" r="4" fill="#0EA5E9" stroke="#141920" stroke-width="1.5" />
                 <circle cx="480" cy="60" r="4" fill="#0EA5E9" stroke="#141920" stroke-width="1.5" />
+                
+                <!-- Annotation for May spend peak (18% Marketing Travel Claims) -->
+                <g class="chart-annotation" id="marketing-increase-annotation" style="transition: transform 0.3s ease;">
+                  <!-- Pointer Line -->
+                  <path d="M 480 60 L 410 40" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="2,2" />
+                  <!-- Glowing circle on May peak -->
+                  <circle cx="480" cy="60" r="8" fill="none" stroke="#EF4444" stroke-width="1.5">
+                    <animate attributeName="r" values="5;11;5" dur="2s" repeatCount="indefinite" />
+                    <animate attributeName="stroke-opacity" values="1;0;1" dur="2s" repeatCount="indefinite" />
+                  </circle>
+                  <!-- Label background -->
+                  <rect x="230" y="20" width="170" height="24" rx="4" fill="#0F172A" stroke="#EF4444" stroke-width="1" />
+                  <!-- Label text -->
+                  <text x="315" y="35" fill="#EF4444" font-size="9.5" font-family="'IBM Plex Mono', monospace" font-weight="bold" text-anchor="middle">⚠️ +18% Marketing Travel Claims</text>
+                </g>
                 
                 <!-- X-Axis Labels -->
                 <text x="40" y="192" fill="#475569" font-size="11" text-anchor="middle">Dec</text>
@@ -650,7 +804,7 @@
               <div class="card kpi-card">
                 <div class="kpi-content">
                   <span class="section-label">MY PRIVILEGE LEAVE BALANCE</span>
-                  <span class="kpi-value" style="font-size:20px; font-weight:600; color:#F8FAFC;">18 Days</span>
+                  <span class="kpi-value" style="font-size:20px; font-weight:600; color:var(--text-primary);">18 Days</span>
                   <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Used: 6 days • Allocated: 24 days</div>
                   <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
                     <div class="progress-bar" style="height:100%; width:75%; background:var(--accent);"></div>
@@ -707,7 +861,7 @@
               <div class="card kpi-card" onclick="openEmployeePayModal()" style="cursor: pointer;">
                 <div class="kpi-content">
                   <span class="section-label">LATEST NET PAYOUT (MAY 2026)</span>
-                  <span class="kpi-value" style="font-size:20px; font-weight:600; color:#F8FAFC;" id="emp-latest-salary-val">₹82,450</span>
+                  <span class="kpi-value" style="font-size:20px; font-weight:600; color:var(--text-primary);" id="emp-latest-salary-val">₹82,450</span>
                   <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Cleared via Tide IMPS Gateway • Click for Details</div>
                   <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
                     <div class="progress-bar" style="height:100%; width:100%; background:var(--success);"></div>
@@ -718,7 +872,7 @@
               <div class="card kpi-card" onclick="openEmployeeClaimsModal('pending')" style="cursor: pointer;">
                 <div class="kpi-content">
                   <span class="section-label">PENDING REIMBURSEMENTS</span>
-                  <span class="kpi-value" style="font-size:20px; font-weight:600; color:#F8FAFC;" id="emp-pending-claims-val">₹3,750</span>
+                  <span class="kpi-value" style="font-size:20px; font-weight:600; color:var(--text-primary);" id="emp-pending-claims-val">₹3,750</span>
                   <div style="font-size:10px; color:var(--text-secondary); margin-top:2px;">Click to view pending items ledger</div>
                   <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); margin-top:6px; overflow:hidden;">
                     <div class="progress-bar" style="height:100%; width:100%; background:var(--warning);"></div>
@@ -729,7 +883,7 @@
 
             <!-- Salary options card section -->
             <div style="margin-top: 8px;">
-              <h3 style="font-size: 15px; font-family: var(--font-sans); font-weight: 600; color: #F8FAFC; margin-bottom: 12px; border-left: 3px solid #8B5CF6; padding-left: 8px;">Salary</h3>
+              <h3 style="font-size: 15px; font-family: var(--font-sans); font-weight: 600; color: var(--text-primary); margin-bottom: 12px; border-left: 3px solid #8B5CF6; padding-left: 8px;">Salary</h3>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                 <!-- My Pay -->
                 <div class="card" onclick="openEmployeePayModal()" style="cursor: pointer; padding: 20px 16px; transition: border-color 0.2s; border-color: rgba(255,255,255,0.08);" onmouseover="this.style.borderColor='#8B5CF6'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)'">
@@ -738,7 +892,7 @@
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12" y2="18"></line><line x1="12" y1="14" x2="12" y2="10"></line><line x1="16" y1="14" x2="16" y2="14"></line><line x1="8" y1="10" x2="8" y2="10"></line></svg>
                     </div>
                     <div>
-                      <div style="font-weight: 600; font-size: 14px; color: #F8FAFC;">My Pay</div>
+                      <div style="font-weight: 600; font-size: 14px; color: var(--text-primary);">My Pay</div>
                       <div style="font-size: 11px; color: var(--text-secondary); margin-top: 3px;">View salary details and payslips here</div>
                     </div>
                   </div>
@@ -750,7 +904,7 @@
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                     </div>
                     <div>
-                      <div style="font-weight: 600; font-size: 14px; color: #F8FAFC;">Tax Forms</div>
+                      <div style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Tax Forms</div>
                       <div style="font-size: 11px; color: var(--text-secondary); margin-top: 3px;">View and download all your tax related forms</div>
                     </div>
                   </div>
@@ -762,7 +916,7 @@
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="9" y2="16"></line><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="16" x2="16" y2="22"></line><line x1="12" y1="12" x2="12" y2="12"></line><line x1="8" y1="12" x2="8" y2="12"></line><line x1="16" y1="12" x2="16" y2="12"></line></svg>
                     </div>
                     <div>
-                      <div style="font-weight: 600; font-size: 14px; color: #F8FAFC;">Manage Tax</div>
+                      <div style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Manage Tax</div>
                       <div style="font-size: 11px; color: var(--text-secondary); margin-top: 3px;">View and manage tax & declaration information</div>
                     </div>
                   </div>
@@ -774,7 +928,7 @@
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
                     </div>
                     <div>
-                      <div style="font-weight: 600; font-size: 14px; color: #F8FAFC;">Pay Slips</div>
+                      <div style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Pay Slips</div>
                       <div style="font-size: 11px; color: var(--text-secondary); margin-top: 3px;">View and download your previous payslips</div>
                     </div>
                   </div>
@@ -784,7 +938,7 @@
 
             <!-- Expenses options card section -->
             <div style="margin-top: 12px;">
-              <h3 style="font-size: 15px; font-family: var(--font-sans); font-weight: 600; color: #F8FAFC; margin-bottom: 12px; border-left: 3px solid #10B981; padding-left: 8px;">Expenses</h3>
+              <h3 style="font-size: 15px; font-family: var(--font-sans); font-weight: 600; color: var(--text-primary); margin-bottom: 12px; border-left: 3px solid #10B981; padding-left: 8px;">Expenses</h3>
               <div style="display: flex; flex-direction: column; gap: 16px;">
                 <!-- Add/Claim Expenses (Full Width) -->
                 <div class="card" onclick="openEmployeeAddExpenseModal()" style="cursor: pointer; padding: 20px 16px; transition: border-color 0.2s; border-color: rgba(255,255,255,0.08);" onmouseover="this.style.borderColor='#10B981'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)'">
@@ -793,7 +947,7 @@
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
                     </div>
                     <div>
-                      <div style="font-weight: 600; font-size: 14px; color: #F8FAFC;">Add/Claim Expenses</div>
+                      <div style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Add/Claim Expenses</div>
                       <div style="font-size: 11px; color: var(--text-secondary); margin-top: 3px;">Create expenses, advance requests, mileage tracking, per diem and claim them</div>
                     </div>
                   </div>
@@ -807,7 +961,7 @@
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                       </div>
                       <div>
-                        <div style="font-weight: 600; font-size: 14px; color: #F8FAFC;">Pending</div>
+                        <div style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Pending</div>
                         <div style="font-size: 11px; color: var(--text-secondary); margin-top: 3px;">Expenses and payments awaiting approval</div>
                       </div>
                     </div>
@@ -819,7 +973,7 @@
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg>
                       </div>
                       <div>
-                        <div style="font-weight: 600; font-size: 14px; color: #F8FAFC;">Past Claims</div>
+                        <div style="font-weight: 600; font-size: 14px; color: var(--text-primary);">Past Claims</div>
                         <div style="font-size: 11px; color: var(--text-secondary); margin-top: 3px;">All claims which have been settled or rejected</div>
                       </div>
                     </div>
@@ -839,7 +993,7 @@
               <div style="display: flex; gap: 16px; align-items: center; background: rgba(139,92,246,0.04); border: 1px solid rgba(139,92,246,0.15); padding: 16px; border-radius: 4px; margin-bottom: 12px;">
                 <div style="font-size: 28px; font-weight: 700; color: #8B5CF6;">L4 &rarr; L5</div>
                 <div>
-                  <div style="font-weight: 600; font-size: 13px; color: #F8FAFC;">Software Engineer &rarr; Senior Software Engineer</div>
+                  <div style="font-weight: 600; font-size: 13px; color: var(--text-primary);">Software Engineer &rarr; Senior Software Engineer</div>
                   <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">Proposed Compensation Delta: <strong style="color: var(--success);">+18.0%</strong> • Under Director Review</div>
                 </div>
                 <div style="margin-left: auto;"><span class="status-badge pending">Calibration Open</span></div>
@@ -855,7 +1009,7 @@
                 <!-- Goal 1 -->
                 <div style="border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 8px;">
                   <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
-                    <span style="color: #F8FAFC;"><strong>Core Framework Upgrades</strong> (Refactor AetherLynx Engine to Web Components)</span>
+                    <span style="color: var(--text-primary);"><strong>Core Framework Upgrades</strong> (Refactor AetherLynx Engine to Web Components)</span>
                     <span style="color: var(--success); font-weight: 600;">85%</span>
                   </div>
                   <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); overflow:hidden;">
@@ -865,7 +1019,7 @@
                 <!-- Goal 2 -->
                 <div style="border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 8px;">
                   <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
-                    <span style="color: #F8FAFC;"><strong>Compliance Coverage</strong> (Verify SOC2 ledger immutability and checksum tests)</span>
+                    <span style="color: var(--text-primary);"><strong>Compliance Coverage</strong> (Verify SOC2 ledger immutability and checksum tests)</span>
                     <span style="color: var(--success); font-weight: 600;">100%</span>
                   </div>
                   <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); overflow:hidden;">
@@ -875,7 +1029,7 @@
                 <!-- Goal 3 -->
                 <div>
                   <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
-                    <span style="color: #F8FAFC;"><strong>Partner Store Integrations</strong> (Complete Tide / Thrive digital handshake layers)</span>
+                    <span style="color: var(--text-primary);"><strong>Partner Store Integrations</strong> (Complete Tide / Thrive digital handshake layers)</span>
                     <span style="color: var(--warning); font-weight: 600;">40%</span>
                   </div>
                   <div class="progress-bar-container" style="height:4px; border-radius:1px; background:rgba(255,255,255,0.05); overflow:hidden;">
@@ -1388,7 +1542,8 @@
                     <div id="reg-crawl-progress" style="width: 0%; height: 100%; background: var(--success); border-radius: 2px; transition: width 0.3s;"></div>
                   </div>
                 </div>
-                <button onclick="refreshRegulatoryFeed()" style="margin-top: 12px; width: 100%; padding: 7px 0; font-size: 11px; font-weight: 700; font-family: var(--font-sans); background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); border-radius: 4px; color: var(--success); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;"
+                <div id="crawler-sources-status-list" style="margin-top: 10px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border-divider); padding-top: 8px;"></div>
+                <button onclick="refreshRegulatoryFeed(true)" style="margin-top: 12px; width: 100%; padding: 7px 0; font-size: 11px; font-weight: 700; font-family: var(--font-sans); background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); border-radius: 4px; color: var(--success); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;"
                   onmouseover="this.style.background='rgba(16,185,129,0.15)'" onmouseout="this.style.background='rgba(16,185,129,0.08)'">
                   ⟳ Refresh Feed
                 </button>
@@ -2492,7 +2647,7 @@
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
           </div>
-          <h2 style="font-family: var(--font-sans); font-weight: 600; font-size: 18px; color: #F8FAFC; margin-bottom: 8px;">Access Denied (SOC2 Entitlement Violation)</h2>
+          <h2 style="font-family: var(--font-sans); font-weight: 600; font-size: 18px; color: var(--text-primary); margin-bottom: 8px;">Access Denied (SOC2 Entitlement Violation)</h2>
           <span class="section-label" style="color: var(--danger); letter-spacing: 0.08em; font-size: 10px;">SECURE DATA SURFACE BOUNDARY LOCKOUT</span>
           <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin: 16px 0 24px;">
             Your current active actor persona profile (<strong id="unauthorized-persona-name">Aditya Verma (Account Manager)</strong>) does not hold the required policy permissions to access this administrative deck or view restricted field entries.
@@ -3719,7 +3874,7 @@
             <!-- Sprint Progress -->
             <div style="display: flex; gap: 12px; align-items: center;">
                <div style="background: var(--bg-l2); border: 1px solid var(--border-card); border-radius: 4px; padding: 4px 10px; font-size: 11px; font-family: var(--font-sans);">
-                  <span style="color: var(--text-secondary);">Sprint 14:</span> <strong style="color: #C4B5FD;">76% Complete</strong>
+                  <span style="color: var(--text-secondary);">Sprint 14:</span> <strong style="color: #C4B5FD;">76% Complete <span style="font-size: 10px; color: var(--danger); font-weight: normal; margin-left: 2px;">↓ 4% vs Sprint 13</span></strong>
                </div>
                <button class="btn btn-primary" onclick="openCreateTaskModal()" style="height: 32px; padding: 0 16px; font-size: 11px; font-weight: 700;">+ New Task</button>
             </div>
@@ -3859,7 +4014,7 @@
   <!-- Floating Developer System Resilience Cockpit -->
   <div class="resilience-cockpit-floating collapsed" id="resilience-cockpit">
     <div class="cockpit-header" onclick="toggleCockpitCollapse()">
-      <span class="section-label" style="font-size:10px; color:#F8FAFC;">⚙️ RESILIENCE COCKPIT</span>
+      <span class="section-label" style="font-size:10px; color:var(--text-primary);">⚙️ RESILIENCE COCKPIT</span>
       <span class="collapse-icon" id="cockpit-collapse-btn">▲</span>
     </div>
     <div class="cockpit-body">
@@ -3911,21 +4066,21 @@
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
           <polyline points="9 11 11 13 15 9"></polyline>
         </svg>
-        <h3 style="font-size: 15px; font-weight: 600; color: #F8FAFC; margin-bottom: 4px;">Tamper-Evident Ledger Verified</h3>
+        <h3 style="font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">Tamper-Evident Ledger Verified</h3>
         <p style="font-size: 11px; color: var(--text-secondary);">Cryptographic chain of trust matches federal statutory audit guidelines.</p>
       </div>
       <div style="font-family: monospace; font-size: 11px; color: var(--text-secondary); line-height: 1.5; display: flex; flex-direction: column; gap: 8px;">
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.02); padding-bottom: 4px;">
           <span>VERIFICATION CLASS:</span>
-          <strong style="color: #F8FAFC;">SOC2 Type II Audit</strong>
+          <strong style="color: var(--text-primary);">SOC2 Type II Audit</strong>
         </div>
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.02); padding-bottom: 4px;">
           <span>AUDIT AUTHORITY:</span>
-          <strong style="color: #F8FAFC;">Tide & ABCD Digital co-brands</strong>
+          <strong style="color: var(--text-primary);">Tide & ABCD Digital co-brands</strong>
         </div>
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.02); padding-bottom: 4px;">
           <span>ACTIVE ENTITY:</span>
-          <strong style="color: #F8FAFC;" id="cert-entity-name">India Pvt Ltd</strong>
+          <strong style="color: var(--text-primary);" id="cert-entity-name">India Pvt Ltd</strong>
         </div>
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.02); padding-bottom: 4px;">
           <span>HASH INTEGRITY STATE:</span>
@@ -4416,7 +4571,7 @@
       <div style="display: flex; flex-direction: column; gap: 14px; font-size: 13px; margin-bottom: 20px;">
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 6px;">
           <span style="color: var(--text-secondary);">Employee Name:</span>
-          <strong style="color: #F8FAFC;">Aditya Verma (AL-003)</strong>
+          <strong style="color: var(--text-primary);">Aditya Verma (AL-003)</strong>
         </div>
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 6px;">
           <span style="color: var(--text-secondary);">Annual CTC Baseline:</span>
@@ -4424,19 +4579,19 @@
         </div>
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 6px;">
           <span style="color: var(--text-secondary);">Basic Salary (Monthly):</span>
-          <strong style="color: #F8FAFC;">₹75,000</strong>
+          <strong style="color: var(--text-primary);">₹75,000</strong>
         </div>
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 6px;">
           <span style="color: var(--text-secondary);">House Rent Allowance (Monthly):</span>
-          <strong style="color: #F8FAFC;">₹37,500</strong>
+          <strong style="color: var(--text-primary);">₹37,500</strong>
         </div>
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 6px;">
           <span style="color: var(--text-secondary);">Special Allowance (Monthly):</span>
-          <strong style="color: #F8FAFC;">₹37,500</strong>
+          <strong style="color: var(--text-primary);">₹37,500</strong>
         </div>
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 6px;">
           <span style="color: var(--text-secondary);">Gross Monthly Payout:</span>
-          <strong style="color: #F8FAFC;">₹1,50,000</strong>
+          <strong style="color: var(--text-primary);">₹1,50,000</strong>
         </div>
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 6px;">
           <span style="color: var(--text-secondary);">Deductions (TDS + PF + ESI):</span>
@@ -4929,6 +5084,7 @@
 
   <!-- JavaScript logic -->
   <script src="rbac.js"></script>
+  <script src="apiClient.js"></script>
   <script src="app.js?v=5"></script>
 </body>
 </html>

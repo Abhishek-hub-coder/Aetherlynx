@@ -41,7 +41,7 @@
   /* Components dimensions */
   --sidebar-width: 220px;
   --header-height: 56px;
-  --font-sans: "Times New Roman MT", "Times New Roman", Times, Baskerville, Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: 'IBM Plex Mono', 'Fira Code', 'Courier New', Courier, monospace;
 }
 
@@ -112,7 +112,7 @@ select:focus-visible,
 .sidebar {
   width: var(--sidebar-width);
   background-color: var(--bg-l1);
-  border-right: var(--border-card);
+  border-inline-end: var(--border-card);
   padding: var(--spacing-16) var(--spacing-12);
   display: flex;
   flex-direction: column;
@@ -121,6 +121,19 @@ select:focus-visible,
   position: relative;
   z-index: 20;
 }
+
+/* Logical Arabic RTL Styles Overrides */
+[dir="rtl"] {
+  font-family: 'Noto Sans Arabic', 'Tahoma', 'Arial Unicode MS', 'Geeza Pro', sans-serif;
+  line-height: 1.8;
+  letter-spacing: 0 !important;
+}
+
+[dir="rtl"] .chevron-icon { transform: scaleX(-1); }
+[dir="rtl"] .progress-bar { transform-origin: right; }
+[dir="rtl"] .breadcrumb-separator { transform: scaleX(-1); }
+[dir="rtl"] .notification-badge { inset-inline-start: auto; inset-inline-end: -4px; }
+
 
 .brand-header {
   display: flex;
@@ -2408,12 +2421,17 @@ body.light-mode {
 }
 
 /* Light mode specific element adjustments */
-body.light-mode .card,
+body.light-mode .card {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -1px rgba(0, 0, 0, 0.02) !important;
+  background-color: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+}
+
 body.light-mode .top-bar,
 body.light-mode .sidebar {
   box-shadow: none !important;
   background-color: #FFFFFF !important;
-  border-color: #E4E4E7 !important;
+  border-color: #E2E8F0 !important;
 }
 
 body.light-mode .top-bar {

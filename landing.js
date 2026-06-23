@@ -9,7 +9,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initFaqAccordion();
   initContactForm();
   initParticleWave();
-  initGetStartedRedirect();
   initThemeToggle();
 });
 
@@ -141,14 +140,24 @@ function initContactForm() {
       submitBtn.disabled = true;
       submitBtn.innerText = "Sending details...";
       
-      // FormSubmit AJAX delivery
-      fetch("https://formsubmit.co/ajax/bhoomisahay@aeterlynx.com", {
+      const payload = {
+        name: formData["Name"],
+        email: formData["Email"],
+        phone: formData["Phone"] || null,
+        location: formData["Location"] || null,
+        company_name: formData["Company"],
+        company_size: formData["Size"],
+        message: formData["Message"]
+      };
+
+      // Native Backend AJAX delivery
+      fetch("/api/v1/contact/submit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json"
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(payload)
       })
       .then(response => response.json())
       .then(data => {
@@ -183,40 +192,7 @@ function initContactForm() {
   }
 }
 
-/* ==========================================================================
-   5. Get Started Redirect Scroll & Custom Pricing Highlight
-   ========================================================================== */
-function initGetStartedRedirect() {
-  const getStartedLinks = document.querySelectorAll("#nav-get-started, #hero-btn-start");
-  const targetCard = document.querySelector(".pricing-card.premium"); // Enterprise Plan Card
-  
-  getStartedLinks.forEach(link => {
-    link.addEventListener("click", (e) => {
-      e.preventDefault();
-      
-      const pricingSection = document.getElementById("pricing");
-      if (!pricingSection) return;
-      
-      // Smooth scroll to pricing
-      pricingSection.scrollIntoView({ behavior: "smooth", block: "center" });
-      
-      // Highlight/glow effect on Custom Pricing Enterprise plan card
-      if (targetCard) {
-        setTimeout(() => {
-          targetCard.classList.add("highlighted-pulse");
-          targetCard.style.boxShadow = "0 0 35px rgba(212, 175, 55, 0.4)";
-          targetCard.style.borderColor = "#d4af37";
-          
-          setTimeout(() => {
-            targetCard.classList.remove("highlighted-pulse");
-            targetCard.style.boxShadow = "";
-            targetCard.style.borderColor = "";
-          }, 2500);
-        }, 850);
-      }
-    });
-  });
-}
+
 
 /* ==========================================================================
    6. Interactive 3D Perspective Canvas Dot Grid Particle Wave (Framer Style)

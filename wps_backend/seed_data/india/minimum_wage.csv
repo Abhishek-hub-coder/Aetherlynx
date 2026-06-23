@@ -1,0 +1,7 @@
+state,salary_from,salary_to,amount,verified,source_note,source_url,source_date
+Maharashtra,,,,false,placeholder-no-data,,
+Gujarat,,,,false,placeholder-secondary-source,commercialtax.gujarat.gov.in,
+Tamil Nadu,,,,false,placeholder-secondary-source,ClearTax,
+Andhra Pradesh,,,,false,placeholder-secondary-source,Simpliance 2024 data,
+Delhi,,,,false,not-applicable,,
+Telangana,,,,false,placeholder-no-data,,

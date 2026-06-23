@@ -1,0 +1,8 @@
+state,salary_from,salary_to,amount,verified,source_url,source_date,source_note
+Maharashtra,0,2500,0,false,,2026-06-15,No primary government source found – placeholder inserted
+Gujarat,0,2500,180,false,https://commercialtax.gujarat.gov.in,2026-06-15,Secondary source – official portal, no Gazette PDF found
+Delhi,0,2500,0,false,,2026-06-15,Not applicable – Delhi has no professional tax
+Tamil Nadu,0,2500,140,false,https://cleartax.com/tn_pt,2026-06-10,Secondary source (ClearTax) – verification pending
+Andhra Pradesh,0,2500,130,false,https://simpliance.com/ap_pt,2026-06-12,Secondary source (Simpliance) – verification pending
+Rajasthan,0,2500,0,false,,2026-06-15,No statutory data – placeholder inserted
+Telangana,0,2500,0,false,,2026-06-15,No statutory data – placeholder inserted

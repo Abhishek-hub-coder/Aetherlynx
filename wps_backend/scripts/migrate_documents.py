@@ -1,6 +1,13 @@
 import argparse
 import sys
 import os
+
+# Ensure the repo root (parent of wps_backend/) is on sys.path
+# so this script works when run as a subprocess from any working directory.
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
 import json
 from datetime import date, datetime
 from sqlalchemy import create_engine, inspect, text

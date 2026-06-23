@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine, Column, String, event
+from sqlalchemy import create_engine, Column, String
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 DB_ENCRYPTION_KEY = os.getenv("DB_ENCRYPTION_KEY", "")
@@ -15,7 +15,7 @@ def _make_sqlcipher_creator(db_path: str):
         if DB_ENCRYPTION_KEY:
             try:
                 import sqlcipher3
-                conn = sqlcipher3.connect(db_path)
+                conn = sqlcipher3.connect(db_path, check_same_thread=False)
                 conn.execute(f"PRAGMA key = '{DB_ENCRYPTION_KEY}';")
                 conn.execute("PRAGMA journal_mode=WAL;")
                 return conn
@@ -41,6 +41,7 @@ def _make_engine(db_url: str, db_path: str):
         return create_engine(
             "sqlite+pysqlite:///",        # dialect only; actual file via creator
             creator=_make_sqlcipher_creator(db_path),
+            connect_args={"check_same_thread": False},
         )
     return create_engine(
         db_url,

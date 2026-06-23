@@ -1,0 +1,102 @@
+name: AetherLynx CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  ci-checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      # -------------------------------------------------
+      # 1️⃣  Checkout and Python setup (unchanged)
+      # -------------------------------------------------
+      - name: Check out repository code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'wps_backend/requirements.txt'
+
+      # -------------------------------------------------
+      # 2️⃣  Install dependencies (unchanged)
+      # -------------------------------------------------
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r wps_backend/requirements.txt
+          pip install pip-audit structlog pytest
+
+      # -------------------------------------------------
+      # 3️⃣  Dependency vulnerability audit (unchanged)
+      # -------------------------------------------------
+      - name: Run Dependency Vulnerability Audit (pip-audit)
+        run: pip-audit -r wps_backend/requirements.txt
+
+      # -------------------------------------------------
+      # 4️⃣  **New** – Static‑analysis: Bandit
+      # -------------------------------------------------
+      - name: Run Bandit security scan
+        id: bandit
+        run: |
+          bandit -r wps_backend/ -f json -o bandit_report.json || true   # always produce a report
+          # Fail only on high‑confidence findings of the selected categories
+          python - <<'PY'
+          import json, sys
+          data = json.load(open('bandit_report.json'))
+          BLOCK = [item for item in data.get('results', [])
+                   if item.get('issue_confidence') == 'HIGH' and
+                      item.get('test_name') in {
+                        'hardcoded_sql_expressions',                # hard‑coded SQL
+                        'hardcoded_password_string',                # weak crypto/cred
+                        'exec_used',                               # eval/exec
+                        'pickle_used',                             # insecure deserialization
+                        'sql_injection',                           # generic injection
+                      }]
+          if BLOCK:
+            print('❌ Bandit found high‑severity issues:')
+            for i in BLOCK:
+              print(f"  • {i['filename']}:{i['line_number']} – {i['test_name']}")
+            sys.exit(1)
+          else:
+            print('✅ Bandit passed (no high‑severity findings).')
+          PY
+
+      # -------------------------------------------------
+      # 5️⃣  **New** – Static‑analysis: Semgrep
+      # -------------------------------------------------
+      - name: Run Semgrep security scan
+        id: semgrep
+        run: |
+          semgrep --config=p/default --json -o semgrep_report.json wps_backend/
+          # Fail on any findings marked "ERROR" (blocking)
+          python - <<'PY'
+          import json, sys
+          data = json.load(open('semgrep_report.json'))
+          errors = [r for r in data.get('results', []) if r.get('severity') == 'ERROR']
+          if errors:
+            print('❌ Semgrep found blocking issues:')
+            for r in errors:
+              print(f"  • {r['path']}:{r['start']['line']} – {r['check_id']} ({r['extra']['message']})")
+            sys.exit(1)
+          else:
+            print('✅ Semgrep passed (no blocking findings).')
+          PY
+
+      # -------------------------------------------------
+      # 6️⃣  Custom security audit (unchanged)
+      # -------------------------------------------------
+      - name: Run Custom Security Audit Scanner
+        run: python wps_backend/scratch/security_audit.py
+
+      # -------------------------------------------------
+      # 7️⃣  Test suite (unchanged)
+      # -------------------------------------------------
+      - name: Run Test Suite
+        run: PYTHONPATH=. pytest wps_backend/tests/

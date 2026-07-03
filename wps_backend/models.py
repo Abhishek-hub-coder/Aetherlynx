@@ -655,3 +655,117 @@ class DBTDSSlab(Base):
     source_note = Column(String, nullable=True)  # source status note
     source_url = Column(String, nullable=True)
     source_date = Column(Date, nullable=True)
+
+ # --- CRM Enums ---
+
+class CRMLeadStage(str, Enum):
+    NEW          = "New"
+    CONTACTED    = "Contacted"
+    QUALIFIED    = "Qualified"
+    PROPOSAL     = "Proposal"
+    NEGOTIATION  = "Negotiation"
+    WON          = "Won"
+    LOST         = "Lost"
+
+
+class CRMActivityType(str, Enum):
+    CALL       = "Call"
+    MEETING    = "Meeting"
+    NOTE       = "Note"
+    FOLLOWUP   = "Follow-up"
+
+
+# --- CRM Models ---
+
+class DBCRMLeadCounter(Base):
+    """
+    One row per tenant. Provides atomic sequential
+    lead code generation without race conditions.
+    Replaces the count()-based pattern used elsewhere.
+    """
+    __tablename__ = "crm_lead_counters"
+
+    tenant_id  = Column(String, ForeignKey("tenants.id"), primary_key=True)
+    next_val   = Column(Integer, nullable=False, default=1)
+    tenant     = relationship("DBTenant")
+
+
+class DBCRMLead(Base):
+    __tablename__ = "crm_leads"
+
+    id             = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    lead_code      = Column(String, nullable=False)           # CRM-000001, human-readable, tenant-scoped
+    company_name   = Column(String, nullable=False)
+    contact_name   = Column(String, nullable=False)
+    contact_email  = Column(String, nullable=False)           # PII — tenant-isolated in regional DB
+    contact_phone  = Column(String, nullable=True)            # PII — tenant-isolated in regional DB
+    source         = Column(String, nullable=False, default="Website")
+    stage          = Column(
+                        SQLEnum(CRMLeadStage),
+                        nullable=False,
+                        default=CRMLeadStage.NEW
+                    )
+    assigned_to_id = Column(String, ForeignKey("users.id"), nullable=True)
+    deal_value     = Column(Numeric(15, 2), nullable=False, default=Decimal("0.00"))
+    currency       = Column(String, nullable=False, default="AED")
+    industry       = Column(String, nullable=True)
+    location       = Column(String, nullable=True)
+    notes          = Column(Text, nullable=True)
+    followup_date  = Column(Date, nullable=True)              # addressed from plan review
+    tenant_id      = Column(String, ForeignKey("tenants.id"), nullable=False)
+    created_at     = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at     = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    tenant      = relationship("DBTenant")
+    assigned_to = relationship("DBUser")
+    activities  = relationship(
+                    "DBCRMActivity",
+                    back_populates="lead",
+                    cascade="all, delete-orphan"
+                  )
+    assignments = relationship(
+                    "DBCRMLeadAssignment",
+                    back_populates="lead",
+                    cascade="all, delete-orphan"
+                  )
+
+
+class DBCRMActivity(Base):
+    __tablename__ = "crm_activities"
+
+    id              = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    lead_id         = Column(String, ForeignKey("crm_leads.id"), nullable=False)
+    activity_type   = Column(
+                        SQLEnum(CRMActivityType),
+                        nullable=False,
+                        default=CRMActivityType.NOTE
+                      )
+    description     = Column(Text, nullable=False)
+    performed_by_id = Column(String, ForeignKey("users.id"), nullable=False)
+    tenant_id       = Column(String, ForeignKey("tenants.id"), nullable=False)
+    timestamp       = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    lead         = relationship("DBCRMLead", back_populates="activities")
+    performed_by = relationship("DBUser")
+    tenant       = relationship("DBTenant")
+
+
+class DBCRMLeadAssignment(Base):
+    """
+    Full assignment history — every time a lead
+    changes hands is recorded here.
+    Resolves the plan inconsistency flagged in review.
+    """
+    __tablename__ = "crm_lead_assignments"
+
+    id             = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    lead_id        = Column(String, ForeignKey("crm_leads.id"), nullable=False)
+    assigned_to_id = Column(String, ForeignKey("users.id"), nullable=False)
+    assigned_by_id = Column(String, ForeignKey("users.id"), nullable=False)
+    tenant_id      = Column(String, ForeignKey("tenants.id"), nullable=False)
+    assigned_at    = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    lead        = relationship("DBCRMLead", back_populates="assignments")
+    assigned_to = relationship("DBUser", foreign_keys=[assigned_to_id])
+    assigned_by = relationship("DBUser", foreign_keys=[assigned_by_id])
+    tenant      = relationship("DBTenant")

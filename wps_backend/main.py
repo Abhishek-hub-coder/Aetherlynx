@@ -77,7 +77,9 @@ from wps_backend.models import (
     DBRequestedTransaction, DBAuditLog, DBPolicy, 
     DBRewardClaim, DBIncentiveCampaign, DBSocialWallPost, 
     DBDepartmentBudget, DBLeaveType, DBLeaveBalance,
-    DBLeaveRequest, DBPublicHoliday
+    DBLeaveRequest, DBPublicHoliday,
+    DBCRMLead,DBCRMActivity,
+    DBCRMLeadAssignment,DBCRMLeadCounter,CRMLeadStage,CRMActivityType,
 )
 from wps_backend.validators import validate_payroll_run
 from wps_backend.sif_generator import generate_sif_file, to_fils
@@ -2284,6 +2286,53 @@ def submit_contact_form(payload: ContactSubmissionCreate, db: Session = Depends(
     return {"status": "success", "message": "Contact submission recorded successfully."}
 
 
+class CRMStatusUpdateRequest(BaseModel):
+    stage: CRMLeadStage
+
+
+# =====================================================
+# CRM Helpers
+# =====================================================
+
+def generate_crm_lead_code(
+    tenant_id: str,
+    db: Session
+) -> str:
+    """
+    Generates tenant-scoped lead codes:
+
+    CRM-000001
+    CRM-000002
+    CRM-000003
+    """
+
+    counter = (
+        db.query(DBCRMLeadCounter)
+        .filter(DBCRMLeadCounter.tenant_id == tenant_id)
+        .first()
+    )
+
+    if counter is None:
+        counter = DBCRMLeadCounter(
+            tenant_id=tenant_id,
+            next_val=1
+        )
+        db.add(counter)
+        db.flush()
+
+    lead_number = counter.next_val
+
+    counter.next_val += 1
+
+    return f"CRM-{lead_number:06d}"
+
+
+# =====================================================
+# Endpoints
+# =====================================================
+
+
+
 # -------------------------------------------------------------
 # Consolidated Auth, HRMS, Rewards, and Audit Log Endpoints
 # -------------------------------------------------------------
@@ -2506,8 +2555,42 @@ class LeaveRequestCreate(BaseModel):
 
 class LeaveApprovePayload(BaseModel):
     status: str
+# mypart
+class CRMLeadCreateRequest(BaseModel):
+    companyName: str
+    contactName: str
+    contactEmail: str
+    contactPhone: Optional[str] = None
+    source: Optional[str] = "Website"
+    industry: Optional[str] = None
+    location: Optional[str] = None
+    dealValue: Optional[float] = 0
+    currency: Optional[str] = "AED"
+    notes: Optional[str] = None
+    followupDate: Optional[str] = None
+# mypart
+class CRMLeadUpdateRequest(BaseModel):
+    companyName: Optional[str] = None
+    contactName: Optional[str] = None
+    contactEmail: Optional[str] = None
+    contactPhone: Optional[str] = None
+    source: Optional[str] = None
+    industry: Optional[str] = None
+    location: Optional[str] = None
+    dealValue: Optional[float] = None
+    currency: Optional[str] = None
+    notes: Optional[str] = None
+    followupDate: Optional[str] = None
 
+class CRMActivityCreateRequest(BaseModel):
+    activityType: CRMActivityType
+    description: str
 
+class CRMAssignmentRequest(BaseModel):
+    assignedToId: str
+
+class CRMStatusUpdateRequest(BaseModel):
+    stage: CRMLeadStage
 # Endpoints
 @app.post("/api/auth/register", status_code=status.HTTP_201_CREATED)
 def register_tenant_user(payload: RegisterRequest, db: Session = Depends(get_db)):
@@ -3521,6 +3604,43 @@ def get_leave_calendar(
         "approverId": r.approver_id,
         "requestedAt": r.requested_at.isoformat()
     } for r in requests]
+
+@app.post("/api/crm/leads")
+def create_crm_lead(
+    request: CRMLeadCreateRequest,
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    lead_code = generate_crm_lead_code(
+        user["tenant_id"],
+        db
+    )
+
+    lead = DBCRMLead(
+        id=str(uuid.uuid4()),
+        lead_code=lead_code,
+        company_name=request.companyName,
+        contact_name=request.contactName,
+        contact_email=request.contactEmail,
+        contact_phone=request.contactPhone,
+        source=request.source,
+        industry=request.industry,
+        location=request.location,
+        deal_value=Decimal(str(request.dealValue or 0)),
+        currency=request.currency or "AED",
+        notes=request.notes,
+        tenant_id=user["tenant_id"]
+    )
+
+    db.add(lead)
+    db.commit()
+    db.refresh(lead)
+
+    return {
+        "success": True,
+        "leadId": lead.id,
+        "leadCode": lead.lead_code
+    }
 
 
 # Include self-service router
